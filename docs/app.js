@@ -255,12 +255,15 @@ function initI18n() {
 
 function initPreview() {
   const stage = document.getElementById('preview-stage');
+  const stageImg = document.getElementById('stage-photo-img');
   const filenameEl = document.getElementById('preview-filename');
   const metaExt = document.getElementById('meta-ext');
   const metaDim = document.getElementById('meta-dim');
   const metaSize = document.getElementById('meta-size');
   const loupe = document.getElementById('preview-loupe');
-  const loupeArt = document.getElementById('loupe-art');
+  const loupeImg = document.getElementById('loupe-img');
+  const zoomResetBtn = document.getElementById('pv-zoom-reset');
+  const loupeToggleBtn = document.getElementById('pv-loupe-toggle');
   const cropBox = document.getElementById('preview-crop-box');
   const cropTag = document.getElementById('preview-crop-tag');
   const volFill = document.getElementById('preview-vol-fill');
@@ -269,12 +272,77 @@ function initPreview() {
   const curTime = document.getElementById('pv-cur-time');
   const wheelArmBtn = document.getElementById('pv-wheel-arm');
 
+  const LOUPE_ZOOM = 3.0;
   let volume = 85;
+  let photoScale = 1;
+  let photoRotate = 0;
+  let loupeEnabled = true;
 
   const setVolume = (next) => {
     volume = Math.max(0, Math.min(100, next));
     if (volFill) volFill.style.width = `${volume}%`;
     if (volPct) volPct.textContent = `%${volume}`;
+  };
+
+  const positionLoupe = (mx, my) => {
+    if (!stage || !stageImg || !loupe || !loupeImg) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const natW = stageImg.naturalWidth || 1600;
+    const natH = stageImg.naturalHeight || 900;
+    const imgAspect = natW / natH;
+    const boxAspect = rect.width / rect.height;
+
+    let drawW;
+    let drawH;
+    let offsetX;
+    let offsetY;
+    if (boxAspect > imgAspect) {
+      drawW = rect.width;
+      drawH = rect.width / imgAspect;
+      offsetX = 0;
+      offsetY = (rect.height - drawH) / 2;
+    } else {
+      drawH = rect.height;
+      drawW = rect.height * imgAspect;
+      offsetX = (rect.width - drawW) / 2;
+      offsetY = 0;
+    }
+
+    const cx = Math.max(24, Math.min(rect.width - 24, mx));
+    const cy = Math.max(24, Math.min(rect.height - 24, my));
+    const r = (loupe.offsetWidth || 156) / 2;
+
+    loupe.style.left = `${cx}px`;
+    loupe.style.top = `${cy}px`;
+
+    loupeImg.style.width = `${drawW * LOUPE_ZOOM}px`;
+    loupeImg.style.height = `${drawH * LOUPE_ZOOM}px`;
+    const tx = r - (cx - offsetX) * LOUPE_ZOOM;
+    const ty = r - (cy - offsetY) * LOUPE_ZOOM;
+    loupeImg.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+  };
+
+  const resetLoupeCenter = () => {
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    positionLoupe(rect.width * 0.43, rect.height * 0.48);
+  };
+
+  const syncPhotoTransform = () => {
+    if (stageImg) {
+      stageImg.style.transform = `scale(${photoScale}) rotate(${photoRotate}deg)`;
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.textContent = `${Math.round(photoScale * 100)}%`;
+    }
+    const canShowLoupe = loupeEnabled && photoScale === 1 && photoRotate % 360 === 0;
+    stage?.classList.toggle('loupe-off', !canShowLoupe);
+    if (loupeToggleBtn) {
+      loupeToggleBtn.classList.toggle('is-active', canShowLoupe);
+      loupeToggleBtn.setAttribute('aria-pressed', String(canShowLoupe));
+    }
   };
 
   document.querySelectorAll('[data-preview-mode]').forEach((tab) => {
@@ -287,10 +355,12 @@ function initPreview() {
       });
       if (stage) stage.setAttribute('data-mode', mode);
       if (mode === 'photo') {
-        if (filenameEl) filenameEl.textContent = 'DSCF_0482.png';
-        if (metaExt) metaExt.textContent = 'PNG';
-        if (metaDim) metaDim.textContent = '3840 × 2160';
-        if (metaSize) metaSize.textContent = '4.8 MB';
+        if (filenameEl) filenameEl.textContent = 'lens_50mm_macro.jpg';
+        if (metaExt) metaExt.textContent = 'JPG';
+        if (metaDim) metaDim.textContent = '1600 × 900';
+        if (metaSize) metaSize.textContent = '190 KB';
+        syncPhotoTransform();
+        requestAnimationFrame(resetLoupeCenter);
       } else if (mode === 'video') {
         if (filenameEl) filenameEl.textContent = 'clip_0014.mp4';
         if (metaExt) metaExt.textContent = 'MP4';
@@ -305,17 +375,58 @@ function initPreview() {
     });
   });
 
-  if (stage && loupe && loupeArt) {
+  if (stage) {
     stage.addEventListener('pointermove', (e) => {
       if (stage.getAttribute('data-mode') !== 'photo') return;
+      if (stage.classList.contains('loupe-off')) return;
+      if (e.target instanceof Element && e.target.closest('#preview-photo-dock')) return;
       const rect = stage.getBoundingClientRect();
-      const xPct = Math.max(10, Math.min(90, ((e.clientX - rect.left) / rect.width) * 100));
-      const yPct = Math.max(15, Math.min(82, ((e.clientY - rect.top) / rect.height) * 100));
-      loupe.style.left = `${xPct}%`;
-      loupe.style.top = `${yPct}%`;
-      loupeArt.style.transform = `translate(${-xPct * 0.65}%, ${-yPct * 0.65}%)`;
+      positionLoupe(e.clientX - rect.left, e.clientY - rect.top);
     });
   }
+
+  document.getElementById('pv-zoom-out')?.addEventListener('click', () => {
+    photoScale = Math.max(0.75, Math.round((photoScale - 0.25) * 100) / 100);
+    syncPhotoTransform();
+  });
+  document.getElementById('pv-zoom-in')?.addEventListener('click', () => {
+    photoScale = Math.min(2.0, Math.round((photoScale + 0.25) * 100) / 100);
+    syncPhotoTransform();
+  });
+  zoomResetBtn?.addEventListener('click', () => {
+    photoScale = 1;
+    photoRotate = 0;
+    syncPhotoTransform();
+    requestAnimationFrame(resetLoupeCenter);
+  });
+  document.getElementById('pv-rotate')?.addEventListener('click', () => {
+    photoRotate = (photoRotate + 90) % 360;
+    syncPhotoTransform();
+  });
+  loupeToggleBtn?.addEventListener('click', () => {
+    if (photoScale !== 1 || photoRotate % 360 !== 0) {
+      photoScale = 1;
+      photoRotate = 0;
+      loupeEnabled = true;
+    } else {
+      loupeEnabled = !loupeEnabled;
+    }
+    syncPhotoTransform();
+    if (loupeEnabled) requestAnimationFrame(resetLoupeCenter);
+  });
+
+  if (stageImg) {
+    if (stageImg.complete) {
+      resetLoupeCenter();
+    } else {
+      stageImg.addEventListener('load', resetLoupeCenter, { once: true });
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (stage?.getAttribute('data-mode') === 'photo') {
+      resetLoupeCenter();
+    }
+  });
 
   document.getElementById('pv-vol-down')?.addEventListener('click', () => setVolume(volume - 5));
   document.getElementById('pv-vol-up')?.addEventListener('click', () => setVolume(volume + 5));
