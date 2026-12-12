@@ -3,9 +3,7 @@
   <a href="README.tr.md">Türkçe</a>
 </p>
 
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" alt="Mercek icon" width="88" height="88">
-</p>
+<img alt="Mercek — Native Windows 11 and Linux photo & video gallery with 3.0x optical loupe" src="docs/readme/cover.png" width="100%">
 
 <h1 align="center">Mercek</h1>
 

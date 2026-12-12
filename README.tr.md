@@ -3,9 +3,7 @@
   <b>Türkçe</b>
 </p>
 
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" alt="Mercek simgesi" width="88" height="88">
-</p>
+<img alt="Mercek — 3.0x optik büyüteçli yerel Windows 11 ve Linux fotoğraf & video galerisi" src="docs/readme/cover.png" width="100%">
 
 <h1 align="center">Mercek</h1>
 
