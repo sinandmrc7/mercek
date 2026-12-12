@@ -1,0 +1,177 @@
+<p align="center">
+  <b>English</b> ·
+  <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Mercek icon" width="88" height="88">
+</p>
+
+<h1 align="center">Mercek</h1>
+
+<p align="center">
+  <b>A fast, native Windows 11 photo &amp; video gallery, player, and crop/trim studio.</b><br>
+  Open any file from Explorer and glide through every photo and video in the folder with <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>C</kbd>, and <kbd>Z</kbd>.<br>
+  Built with Rust, Tauri v2, and WebView2.
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h3>~12 MB</h3>single native Windows binary<br><sub>Tauri v2 · Rust + WebView2</sub></td>
+    <td align="center" width="25%"><h3>Photos + Videos</h3>one continuous folder sequence<br><sub>10 image &amp; 6 video formats</sub></td>
+    <td align="center" width="25%"><h3>Lossless Trim</h3>instant FFmpeg stream-copy<br><sub>plus crop &amp; format export</sub></td>
+    <td align="center" width="25%"><h3>HKCU Setup</h3>Windows 11 Default App ready<br><sub>no admin rights · 1-script uninstall</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sinandmrc7/mercek?label=release&labelColor=232326&color=3d3d44"></a>
+  <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
+  <img alt="Tauri v2 + Rust" src="https://img.shields.io/badge/Tauri_v2-Rust_%2B_TypeScript-3d3d44?labelColor=232326">
+  <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-3d3d44?labelColor=232326"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-232326?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://sinandmrc7.github.io/mercek/"><img alt="Project Website" src="https://img.shields.io/badge/Website-3d3d44?style=for-the-badge"></a>
+</p>
+
+> [!NOTE]
+> **Unsigned binary notice:** Release executables are not signed with an EV code-signing certificate yet. Windows SmartScreen may show *"Windows protected your PC"* on first launch — click **More info → Run anyway**, or inspect the source and build locally with `Derle_ve_Ac.bat`.
+
+> [!TIP]
+> **Optional FFmpeg:** Photos and standard HTML5/WebView2 video playback work out of the box with zero external dependencies. Install FFmpeg (`winget install Gyan.FFmpeg`) to unlock video thumbnails, detailed `ffprobe` codec/FPS metadata, and in-app video trimming, cropping, and format export.
+
+---
+
+## Why Mercek?
+
+Windows Photos makes browsing a mixed folder of screenshots, camera photos, and clips feel sluggish, splits editing into separate screens, and lacks a quiet, keyboard-first workflow. Mercek was built to replace that friction with one cohesive tool:
+
+- **Mixed folders without mode switching:** Photos and videos stay in one natural-sorted sequence. Open a single file from File Explorer and step cleanly across the entire folder.
+- **Instant single-instance handoff:** Double-clicking another file in Explorer passes the path to the running Mercek window over a local nonce-authenticated socket instead of spawning duplicate windows.
+- **Quiet Achromatic Liquid Glass:** Translucent floating controls adapt subtly to the brightness of the active media, with a frameless Windows 11 titlebar and native window controls.
+- **Built-in crop & trim studio:** Rotate, flip, crop photos or videos with a 3×3 rule-of-thirds overlay, trim clips with live progress, and export to modern formats without opening a heavy NLE.
+
+---
+
+## Features
+
+### Gallery & Navigation
+- **Unified folder scan** with natural numeric sorting (`img_2` before `img_10`), type filters (All / Photos / Videos), and instant grid search (`Ctrl+F`).
+- **Grid view (`G`) & bottom filmstrip (`T`)** with cached disk thumbnails (`%LOCALAPPDATA%\mercek\thumbs`).
+- **Slideshow (`S`)**, always-on-top pin, native fullscreen (`F11`), inline safe rename (`F2`), and Recycle Bin delete (`Delete`).
+
+### Photo Viewer & Optical Loupe
+- Smooth **zoom & pan**, quick fit-to-window (`F` / `0`) and 1:1 pixel inspection (`1`).
+- Non-destructive preview transforms: rotate `90°` (`R` / `Shift+R`) and flip horizontally/vertically (`H` / `V`) before saving.
+- **Optical Loupe (`Z` hold):** Inspect fine detail at `2.0×`–`6.0×` (scroll wheel adjusts magnification live) with crosshair precision.
+- **One-key clipboard copy (`Ctrl+C`)** for both photos and paused video frames.
+
+### Video Player & Hover Frame Preview
+- Custom async **`mercek://` range-streaming protocol** (2 MiB chunk-capped HTTP `206 Partial Content`) for smooth local scrubbing on large files.
+- **Dynamic aspect-ratio scrub preview:** Hovering the timeline renders a crisp live frame thumbnail sized dynamically for portrait (`9:16`), square (`1:1`), or widescreen (`16:9`) videos.
+- Frame-by-frame stepping (`,` / `.`), `±5s` jumps (`J` / `L` or `Shift+←` / `→`), loop toggle (`O`), playback speed control, and **Save Current Frame as PNG (`Shift+S`)**.
+
+### Built-in Crop & Trim Studio (`C`)
+- **Photo crop & export:** Interactive 8-handle 3×3 crop box with aspect presets (`Free`, `16:9`, `9:16`, `1:1`, `4:5`), baked rotation/flips, and `Ctrl+Shift+S` Save As.
+- **Video trimmer & spatial crop:** Dual-handle 10-frame filmstrip timeline with `I` / `O` in-out shortcuts, optional lossless `-c copy` stream cutting, or automatic `libx264` / `libvpx-vp9` encoding with even-pixel crop rounding.
+- **Live FFmpeg progress & cancel:** Real-time progress bar inside the editor dock and top-center status pill with one-click **Cancel**, keeping the video canvas visible throughout.
+
+---
+
+## Supported Formats
+
+| Category | Extensions |
+| :--- | :--- |
+| **View Images** | `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`, `.avif`, `.svg`, `.ico`, `.jfif` |
+| **View Videos** | `.mp4`, `.webm`, `.mov`, `.m4v`, `.mkv`, `.ogv` |
+| **Export Images** | `.png`, `.jpg` / `.jpeg` / `.jfif`, `.webp`, `.bmp`, `.tiff` / `.tif`, `.gif`, `.ico` |
+| **Export Videos** | `.mp4`, `.mov`, `.m4v`, `.mkv` (lossless copy or H.264/AAC), `.webm` (VP9/Opus), `.gif` (palette-optimized 15 fps) |
+
+---
+
+## Keyboard Shortcuts
+
+| Context | Key | Action |
+| :--- | :--- | :--- |
+| **Navigation** | `←` / `→` | Previous / next item in folder |
+| | `Home` / `End` | Jump to first / last item |
+| | `G` / `T` / `I` | Toggle Grid / Filmstrip / Info drawer |
+| | `Ctrl+F` | Search current folder (opens Grid) |
+| | `Ctrl+O` / `Ctrl+Shift+O` | Open file / Open folder |
+| | `F5` / `F11` | Refresh folder / Toggle fullscreen |
+| **Photo & Stage** | `R` / `Shift+R` | Rotate 90° clockwise / counter-clockwise |
+| | `H` / `V` | Flip horizontal / vertical |
+| | `F` / `0` / `1` | Fit to window / Actual size (`100%`) |
+| | `Z` (hold) + Wheel | Optical loupe (`2.0×`–`6.0×`) |
+| | `S` | Toggle slideshow |
+| **Video** | `Space` | Play / Pause |
+| | `J` / `L` or `Shift+←` / `→` | Seek `-5s` / `+5s` |
+| | `,` / `.` | Step previous / next frame |
+| | `M` / `O` | Mute / Loop |
+| | `Shift+S` | Save current frame as PNG |
+| **Edit & Files** | `C` | Open Crop / Video Trim studio |
+| | `I` / `O` (in trim mode) | Set trim In / Out point from playhead |
+| | `Ctrl+C` | Copy image or current video frame to clipboard |
+| | `Ctrl+Shift+S` | Save As / Export |
+| | `Ctrl+Shift+C` | Copy full file path |
+| | `F2` / `Delete` | Rename file / Move to Recycle Bin |
+| | `?` / `F1` / `Esc` | Shortcuts sheet / Close active overlay |
+
+---
+
+## Installation
+
+### 1. Prebuilt Windows Release (Recommended)
+1. Download `Mercek-v0.1.0-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
+2. Extract the archive and run `mercek.exe` directly, **or** register Mercek as an optional Windows 11 Default App (per-user `HKCU`, no admin rights required):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
+   ```
+   This installs to `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, creates a Start Menu shortcut, registers supported extensions cleanly under `HKCU`, and opens Windows Default Apps so you choose which formats Mercek opens.
+3. To cleanly remove the installation and all `HKCU` registry entries at any time:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Kaldir.ps1
+   ```
+
+### 2. Optional FFmpeg Setup
+```powershell
+winget install Gyan.FFmpeg
+```
+Restart Mercek after installation so `ffmpeg` and `ffprobe` are detected on `PATH`.
+
+### 3. Build from Source
+**Prerequisites (Windows 11):**
+- [Rust](https://rustup.rs/) (stable MSVC toolchain)
+- [Node.js](https://nodejs.org/) 20+
+- Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
+
+```powershell
+git clone https://github.com/sinandmrc7/mercek.git
+cd mercek
+npm install
+npx tauri build --no-bundle
+```
+Or run `Derle_ve_Ac.bat` to run Cargo unit tests, build the release binary, update `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, and launch the app.
+
+---
+
+## Architecture & Security
+
+- **Custom `mercek://` protocol (`src-tauri/src/protocol.rs`):** Streams local media asynchronously with strict HTTP byte-range bounds (max 2 MiB per chunk) and disk-cached thumbnails without copying files into memory.
+- **Canonical path containment (`src-tauri/src/media.rs`):** Every `/media`, `/thumb`, rename, trash, and export request is checked against `AllowedRoots` (`fs::canonicalize` + extension allowlist) — preventing arbitrary filesystem reads from the WebView.
+- **Single-instance IPC (`src-tauri/src/single_instance.rs`):** Loopback TCP server guarded by a per-session random hex nonce in `%LOCALAPPDATA%\mercek\instance.lock`.
+- **Zero telemetry:** No analytics, no background network calls, and no external crash reporting.
+
+---
+
+## Contributing & License
+
+Issues and pull requests are welcome. Before submitting a PR, please ensure:
+```powershell
+npm run build
+cd src-tauri && cargo test
+```
+
+Mercek is free, copyleft software released under the [GNU General Public License v3.0](LICENSE).

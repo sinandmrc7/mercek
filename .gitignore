@@ -1,0 +1,20 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+.vite/
+src-tauri/target/
+*.pdb
+
+# Local workspace & editor files
+CLAUDE.md
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Release packaging scratch
+release-staging/
+*.zip
