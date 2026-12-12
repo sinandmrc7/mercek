@@ -31,6 +31,10 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
+      - name: Install Windows FFmpeg (for video export tests)
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
+
       - name: Install frontend dependencies
         run: npm ci
 
@@ -94,6 +98,10 @@ jobs:
             gstreamer1.0-plugins-bad \
             gstreamer1.0-plugins-ugly \
             gstreamer1.0-libav
+
+      - name: Install Windows FFmpeg (for video export tests)
+        shell: pwsh
+        run: choco install ffmpeg -y --no-progress
 
       - name: Install frontend dependencies
         run: npm ci
