@@ -3,7 +3,7 @@
   <a href="README.tr.md">Türkçe</a>
 </p>
 
-<img alt="Mercek — Native Windows 11 and Linux photo & video gallery with 3.0x optical loupe" src="docs/readme/cover.png" width="100%">
+<img alt="Mercek — Native Windows 11 and Linux photo & video gallery with 2.5x optical loupe" src="docs/readme/cover.png" width="100%">
 
 <h1 align="center">Mercek</h1>
 

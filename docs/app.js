@@ -272,7 +272,7 @@ function initPreview() {
   const curTime = document.getElementById('pv-cur-time');
   const wheelArmBtn = document.getElementById('pv-wheel-arm');
 
-  const LOUPE_ZOOM = 3.0;
+  const LOUPE_ZOOM = 2.5;
   let volume = 85;
   let photoScale = 1;
   let photoRotate = 0;
@@ -289,8 +289,8 @@ function initPreview() {
     const rect = stage.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
-    const natW = stageImg.naturalWidth || 1600;
-    const natH = stageImg.naturalHeight || 900;
+    const natW = stageImg.naturalWidth || 2688;
+    const natH = stageImg.naturalHeight || 1512;
     const imgAspect = natW / natH;
     const boxAspect = rect.width / rect.height;
 
@@ -327,7 +327,7 @@ function initPreview() {
   const resetLoupeCenter = () => {
     if (!stage) return;
     const rect = stage.getBoundingClientRect();
-    positionLoupe(rect.width * 0.43, rect.height * 0.48);
+    positionLoupe(rect.width * 0.56, rect.height * 0.44);
   };
 
   const syncPhotoTransform = () => {
@@ -357,8 +357,8 @@ function initPreview() {
       if (mode === 'photo') {
         if (filenameEl) filenameEl.textContent = 'lens_50mm_macro.jpg';
         if (metaExt) metaExt.textContent = 'JPG';
-        if (metaDim) metaDim.textContent = '1600 × 900';
-        if (metaSize) metaSize.textContent = '190 KB';
+        if (metaDim) metaDim.textContent = '2688 × 1512';
+        if (metaSize) metaSize.textContent = '724 KB';
         syncPhotoTransform();
         requestAnimationFrame(resetLoupeCenter);
       } else if (mode === 'video') {

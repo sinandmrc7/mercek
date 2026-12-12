@@ -3,7 +3,7 @@
   <b>Türkçe</b>
 </p>
 
-<img alt="Mercek — 3.0x optik büyüteçli yerel Windows 11 ve Linux fotoğraf & video galerisi" src="docs/readme/cover.png" width="100%">
+<img alt="Mercek — 2.5x optik büyüteçli yerel Windows 11 ve Linux fotoğraf & video galerisi" src="docs/readme/cover.png" width="100%">
 
 <h1 align="center">Mercek</h1>
 
