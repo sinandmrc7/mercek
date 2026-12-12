@@ -527,13 +527,12 @@ kbd,
   transform: translate(-50%, -50%);
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 0 0 9999px rgba(9, 9, 11, 0.45);
-  opacity: 0;
+  display: none;
   pointer-events: none;
-  transition: opacity 180ms ease, width 200ms var(--ease);
 }
 
 .app-stage[data-mode='crop'] .preview-crop-box {
-  opacity: 1;
+  display: block;
 }
 
 .crop-grid-h,
@@ -1126,4 +1125,8 @@ kbd,
   .preview-meta-pill { bottom: auto; top: 10px; left: 10px; }
   .hero { padding: 44px 0 40px; }
   .section { padding: 54px 0; }
+  .header-actions .btn-primary { display: none; }
+  .header-actions .btn,
+  .header-actions .lang-btn { padding: 0 10px; font-size: 12.5px; }
+  .brand-name { font-size: 15px; }
 }
