@@ -84,6 +84,8 @@ root.innerHTML = `
             <button type="button" class="ui-btn" id="photo-loupe-btn" title="Mercek büyüteç (Z basılı tut)">${ICONS.loupe}</button>
             <button type="button" class="ui-btn" id="photo-copy-btn" title="Panoya kopyala (Ctrl+C)">${ICONS.copy}</button>
             <button type="button" class="ui-btn" id="photo-save-as-btn" title="Farklı Kaydet (Ctrl+Shift+S)">${ICONS.save}</button>
+            <span class="hairline-div"></span>
+            <button type="button" class="ui-btn danger" id="photo-delete-btn" title="Geri Dönüşüm Kutusu'na taşı (Delete)">${ICONS.trash}</button>
           </div>
 
           <div class="video-controls glass-surface is-hidden" id="video-controls">
@@ -120,8 +122,18 @@ root.innerHTML = `
                 <button type="button" class="ui-btn" id="vc-save-as-btn" title="Farklı Kaydet (Ctrl+Shift+S)">${ICONS.save}</button>
                 <button type="button" class="ui-btn vc-speed-btn" id="vc-speed-btn" title="Oynatma hızı">1×</button>
                 <button type="button" class="ui-btn" id="vc-loop-btn" title="Döngü (O)">${ICONS.loop}</button>
+                <span class="hairline-div"></span>
+                <button type="button" class="ui-btn danger" id="vc-delete-btn" title="Geri Dönüşüm Kutusu'na taşı (Delete)">${ICONS.trash}</button>
               </div>
             </div>
+          </div>
+
+          <button type="button" class="stage-meta-badge glass-surface is-hidden" id="stage-meta-badge" title="Dosya bilgisini aç (I)"></button>
+
+          <div class="volume-hud glass-menu is-hidden" id="volume-hud" role="status" aria-live="polite">
+            <span class="volume-hud-icon" id="volume-hud-icon">${ICONS.volumeHigh}</span>
+            <div class="volume-hud-track"><div class="volume-hud-fill" id="volume-hud-fill"></div></div>
+            <span class="volume-hud-pct" id="volume-hud-pct">%85</span>
           </div>
 
           <div class="video-fallback-card glass-surface is-hidden" id="video-fallback-card">
@@ -212,6 +224,7 @@ root.innerHTML = `
           <div class="sc-row"><span>Panoya kopyala</span><kbd>Ctrl+C</kbd></div>
           <div class="sc-row"><span>Mercek büyüteç (tut)</span><kbd>Z</kbd></div>
           <div class="sc-row"><span>Video oynat / duraklat</span><kbd>Boşluk</kbd></div>
+          <div class="sc-row"><span>Video ses düzeyi</span><kbd>Tekerlek</kbd></div>
           <div class="sc-row"><span>5 sn geri / ileri</span><kbd>J / L</kbd></div>
           <div class="sc-row"><span>Kare-kare geri / ileri</span><kbd>, / .</kbd></div>
           <div class="sc-row"><span>Trim baş / son (düzenle)</span><kbd>I / O</kbd></div>
@@ -769,6 +782,18 @@ function buildMoreMenu(): MenuEntry[] {
     { kind: 'sep' },
     {
       kind: 'item',
+      id: 'more-wheel-volume',
+      label: 'Tekerlekle Ses Kontrolü',
+      icon: viewer.isWheelVolumeEnabled() ? ICONS.check : ICONS.volumeMute,
+      shortcut: viewer.isWheelVolumeEnabled() ? 'Açık' : 'Kapalı',
+      onSelect: () => {
+        const next = !viewer.isWheelVolumeEnabled();
+        viewer.setWheelVolumeEnabled(next);
+        showToast(next ? 'Tekerlekle ses kontrolü açık' : 'Tekerlekle ses kontrolü kapalı');
+      },
+    },
+    {
+      kind: 'item',
       id: 'more-shortcuts',
       label: 'Klavye Kısayolları',
       icon: ICONS.shortcuts,
@@ -838,6 +863,13 @@ function bindEvents(): void {
   stripToggleBtn.addEventListener('click', toggleFilmstrip);
   editToggleBtn.addEventListener('click', openEditMode);
   saveAsBtn.addEventListener('click', () => void viewer.saveAsCurrent());
+  document.querySelector('#photo-delete-btn')?.addEventListener('click', () => {
+    if (currentIndex >= 0 && items[currentIndex]) void trashItem(items[currentIndex]);
+  });
+  document.querySelector('#vc-delete-btn')?.addEventListener('click', () => {
+    if (currentIndex >= 0 && items[currentIndex]) void trashItem(items[currentIndex]);
+  });
+  document.querySelector('#stage-meta-badge')?.addEventListener('click', toggleInfo);
   infoToggleBtn.addEventListener('click', toggleInfo);
   moreMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();

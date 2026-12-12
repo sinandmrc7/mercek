@@ -72,6 +72,7 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 
 ### Video Player & Hover Frame Preview
 - Custom async **`mercek://` range-streaming protocol** (2 MiB chunk-capped HTTP `206 Partial Content`) for smooth local scrubbing on large files.
+- **VLC-style mouse-wheel volume (`±5%`):** Scroll over any video to adjust volume with a floating HUD (enabled by default; toggleable in the `⋯` menu).
 - **Dynamic aspect-ratio scrub preview:** Hovering the timeline renders a crisp live frame thumbnail sized dynamically for portrait (`9:16`), square (`1:1`), or widescreen (`16:9`) videos.
 - Frame-by-frame stepping (`,` / `.`), `±5s` jumps (`J` / `L` or `Shift+←` / `→`), loop toggle (`O`), playback speed control, and **Save Current Frame as PNG (`Shift+S`)**.
 
@@ -79,6 +80,10 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 - **Photo crop & export:** Interactive 8-handle 3×3 crop box with aspect presets (`Free`, `16:9`, `9:16`, `1:1`, `4:5`), baked rotation/flips, and `Ctrl+Shift+S` Save As.
 - **Video trimmer & spatial crop:** Dual-handle 10-frame filmstrip timeline with `I` / `O` in-out shortcuts, optional lossless `-c copy` stream cutting, or automatic `libx264` / `libvpx-vp9` encoding with even-pixel crop rounding.
 - **Live FFmpeg progress & cancel:** Real-time progress bar inside the editor dock and top-center status pill with one-click **Cancel**, keeping the video canvas visible throughout.
+
+### Quiet Achromatic Liquid Glass
+- **Adaptive floating controls:** Translucent surfaces respond to media luminance, keeping the stage clean while putting Zoom, Rotate, Crop, Copy, Save As, and **Delete (`Trash`)** one click away.
+- **Bottom-left media metadata badge:** Displays `FORMAT · WIDTH × HEIGHT · SIZE` at a glance and opens the full Info drawer (`I`) on click.
 
 ---
 
@@ -109,6 +114,7 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 | | `Z` (hold) + Wheel | Optical loupe (`2.0×`–`6.0×`) |
 | | `S` | Toggle slideshow |
 | **Video** | `Space` | Play / Pause |
+| | `Wheel` | Adjust volume (`±5%`, toggleable in `⋯`) |
 | | `J` / `L` or `Shift+←` / `→` | Seek `-5s` / `+5s` |
 | | `,` / `.` | Step previous / next frame |
 | | `M` / `O` | Mute / Loop |

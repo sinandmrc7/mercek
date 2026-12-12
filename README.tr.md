@@ -72,6 +72,7 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 ### Video Oynatıcı ve Hareketli Kare Önizleme
 - Büyük dosyalarda takılmasız sarma için 2 MiB parça sınırıyla asenkron **`mercek://` HTTP `206 Partial Content`** akışı.
+- **VLC tarzı fare tekerleğiyle ses kontrolü (`±%5`):** Video üzerinde tekerleği çevirerek anlık cam ses göstergesiyle sesi ayarlayın (varsayılan açık; `⋯` menüsünden kapatılabilir).
 - **Dinamik en-boy oranlı zaman çubuğu önizlemesi:** Çubuk üzerinde gezinirken dikey (`9:16`), kare (`1:1`) veya yatay (`16:9`) videonun kendi oranına uygun anlık kare gösterir.
 - Kare kare ilerleme (`,` / `.`), `±5 sn` atlama (`J` / `L` veya `Shift+←` / `→`), döngü (`O`), oynatma hızı seçimi ve **Geçerli Kareyi PNG Kaydet (`Shift+S`)**.
 
@@ -79,6 +80,10 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 - **Fotoğraf kırpma ve aktarım:** 8 tutamaçlı 3×3 kadraj kutusu, oran ön ayarları (`Serbest`, `16:9`, `9:16`, `1:1`, `4:5`), döndürme/çevirme işlemlerini diske işleyerek `Ctrl+Shift+S` ile Farklı Kaydet.
 - **Video kesme ve kadraj kırpma:** `I` / `O` tuşlarıyla başlangıç-bitiş işaretlemeli 10 karelik zaman şeridi, kadrajsız kesimlerde kayıpsız `-c copy` modu veya otomatik çift piksel hizalamalı `libx264` / `libvpx-vp9` kodlama.
 - **Canlı FFmpeg ilerleme ve iptal:** Video alanını karartmadan araç çubuğunda ve üst ortada gerçek zamanlı ilerleme yüzdesi ile tek tıkla **İptal**.
+
+### Quiet Achromatic Liquid Glass
+- **Uyumlu yüzen denetimler:** Yarı saydam yüzeyler medyanın parlaklığına uyum sağlar; hem fotoğraf hem video alt çubuğunda Kopyala ve Farklı Kaydet yanında tek tık **Silme (Çöp Kutusu)** düğmesi sunar.
+- **Sol alt medya bilgi şeridi:** `BİÇİM · GENİŞLİK × YÜKSEKLİK · BOYUT` özetini köşede gösterir ve tıklandığında tam dosya bilgi çekmecesini (`I`) açar.
 
 ---
 
@@ -109,6 +114,7 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 | | `Z` (basılı tut) + Tekerlek | Mercek büyüteç (`2.0×`–`6.0×`) |
 | | `S` | Slayt gösterisi |
 | **Video** | `Boşluk` | Oynat / Duraklat |
+| | `Tekerlek` | Ses düzeyi (`±%5`, `⋯` menüsünden aç/kapat) |
 | | `J` / `L` veya `Shift+←` / `→` | `5 sn` geri / ileri |
 | | `,` / `.` | Önceki / sonraki kare |
 | | `M` / `O` | Sesi kapat / Döngü |

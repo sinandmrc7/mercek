@@ -9,10 +9,11 @@ import {
 } from './api';
 import { AdaptiveGlassEngine } from './glassEngine';
 import { ICONS } from './icons';
-import { formatDuration } from './infoPanel';
+import { formatBytes, formatDuration } from './infoPanel';
 import type { MediaItem } from './types';
 
 const SPEED_STEPS = [0.5, 1, 1.25, 1.5, 2];
+const WHEEL_VOLUME_PREF_KEY = 'mercek.wheelVolume';
 
 function syncRangeVars(slider: HTMLInputElement): void {
   slider.style.setProperty('--attr-min', slider.min || '0');
@@ -52,6 +53,15 @@ export class MediaViewer {
   private volSlider: HTMLInputElement;
   private speedBtn: HTMLButtonElement;
   private loopBtn: HTMLButtonElement;
+
+  private shellEl: HTMLElement;
+  private stageMetaEl: HTMLButtonElement;
+  private volumeHudEl: HTMLElement;
+  private volumeHudIconEl: HTMLElement;
+  private volumeHudFillEl: HTMLElement;
+  private volumeHudPctEl: HTMLElement;
+  private volumeHudTimer: number | undefined;
+  private wheelVolumeEnabled = true;
 
   private loupeEl: HTMLElement;
   private loupeCanvas: HTMLCanvasElement;
@@ -94,7 +104,13 @@ export class MediaViewer {
 
   constructor(stageEl: HTMLElement, shellEl: HTMLElement, cb: ViewerCallbacks) {
     this.cb = cb;
+    this.shellEl = shellEl;
     this.glassEngine = new AdaptiveGlassEngine(shellEl);
+    try {
+      this.wheelVolumeEnabled = localStorage.getItem(WHEEL_VOLUME_PREF_KEY) !== 'false';
+    } catch {
+      this.wheelVolumeEnabled = true;
+    }
 
     this.canvasEl = stageEl.querySelector('#media-canvas') as HTMLElement;
     this.imgEl = stageEl.querySelector('#stage-image') as HTMLImageElement;
@@ -125,6 +141,11 @@ export class MediaViewer {
     this.volSlider = stageEl.querySelector('#vc-volume') as HTMLInputElement;
     this.speedBtn = stageEl.querySelector('#vc-speed-btn') as HTMLButtonElement;
     this.loopBtn = stageEl.querySelector('#vc-loop-btn') as HTMLButtonElement;
+    this.stageMetaEl = stageEl.querySelector('#stage-meta-badge') as HTMLButtonElement;
+    this.volumeHudEl = stageEl.querySelector('#volume-hud') as HTMLElement;
+    this.volumeHudIconEl = stageEl.querySelector('#volume-hud-icon') as HTMLElement;
+    this.volumeHudFillEl = stageEl.querySelector('#volume-hud-fill') as HTMLElement;
+    this.volumeHudPctEl = stageEl.querySelector('#volume-hud-pct') as HTMLElement;
 
     this.loupeEl = document.querySelector('#loupe-lens') as HTMLElement;
     this.loupeCanvas = this.loupeEl.querySelector('#loupe-canvas') as HTMLCanvasElement;
@@ -171,10 +192,13 @@ export class MediaViewer {
       this.videoEl.style.display = 'none';
       this.photoControlsEl.classList.add('is-hidden');
       this.videoControlsEl.classList.add('is-hidden');
+      this.updateStageMeta(null, null);
       this.cb.onZoomChange(null);
       this.glassEngine.reset();
       return;
     }
+
+    this.updateStageMeta(item.width, item.height);
 
     if (item.kind === 'image') {
       this.videoEl.style.display = 'none';
@@ -273,6 +297,36 @@ export class MediaViewer {
     );
     this.videoEl.currentTime = next;
     this.cb.onUserActivity();
+  }
+
+  public isWheelVolumeEnabled(): boolean {
+    return this.wheelVolumeEnabled;
+  }
+
+  public setWheelVolumeEnabled(enabled: boolean): void {
+    this.wheelVolumeEnabled = enabled;
+    try {
+      localStorage.setItem(WHEEL_VOLUME_PREF_KEY, enabled ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  public adjustVolumeBy(delta: number): void {
+    if (!this.isVideoActive()) return;
+    const base = this.savedMuted ? 0 : this.savedVolume;
+    const next = Math.max(0, Math.min(1, Math.round((base + delta) * 100) / 100));
+    if (next <= 0) {
+      this.savedMuted = true;
+      this.videoEl.muted = true;
+    } else {
+      this.savedVolume = next;
+      this.savedMuted = false;
+      this.videoEl.volume = next;
+      this.videoEl.muted = false;
+    }
+    this.syncAudioUi();
+    this.showVolumeHud();
   }
 
   public toggleMute(): void {
@@ -623,6 +677,7 @@ export class MediaViewer {
   private bindPhotoEvents(): void {
     this.imgEl.addEventListener('load', () => {
       this.glassEngine.sampleMedia(this.imgEl, true);
+      this.updateStageMeta(this.imgEl.naturalWidth, this.imgEl.naturalHeight);
     });
 
     this.canvasEl.addEventListener(
@@ -632,6 +687,13 @@ export class MediaViewer {
           e.preventDefault();
           const next = this.loupeZoom + (e.deltaY < 0 ? 0.5 : -0.5);
           this.loupeZoom = Math.max(2.0, Math.min(6.0, next));
+          return;
+        }
+        if (this.activeItem?.kind === 'video') {
+          if (!this.wheelVolumeEnabled || this.shellEl.classList.contains('is-editing')) return;
+          e.preventDefault();
+          this.cb.onUserActivity();
+          this.adjustVolumeBy(e.deltaY < 0 ? 0.05 : -0.05);
           return;
         }
         if (this.activeItem?.kind !== 'image') return;
@@ -750,6 +812,7 @@ export class MediaViewer {
       }
       if (this.videoEl.videoWidth && this.videoEl.videoHeight) {
         this.syncPreviewCanvasSize(this.videoEl.videoWidth, this.videoEl.videoHeight);
+        this.updateStageMeta(this.videoEl.videoWidth, this.videoEl.videoHeight);
       }
     });
 
@@ -926,5 +989,56 @@ export class MediaViewer {
     this.muteBtn.classList.toggle('is-active', this.savedMuted);
     this.loopBtn.classList.toggle('is-active', this.savedLoop);
     this.speedBtn.textContent = `${SPEED_STEPS[this.speedIndex]}×`;
+  }
+
+  private showVolumeHud(): void {
+    const pct = this.savedMuted ? 0 : Math.round(this.savedVolume * 100);
+    this.volumeHudIconEl.innerHTML = pct === 0 ? ICONS.volumeMute : ICONS.volumeHigh;
+    this.volumeHudFillEl.style.width = `${pct}%`;
+    this.volumeHudPctEl.textContent = `%${pct}`;
+    this.volumeHudEl.classList.remove('is-hidden');
+    window.clearTimeout(this.volumeHudTimer);
+    this.volumeHudTimer = window.setTimeout(() => {
+      this.volumeHudEl.classList.add('is-hidden');
+    }, 1050);
+  }
+
+  private updateStageMeta(width?: number | null, height?: number | null): void {
+    if (!this.activeItem) {
+      this.stageMetaEl.replaceChildren();
+      this.stageMetaEl.classList.add('is-hidden');
+      return;
+    }
+
+    const w = width && width > 0 ? width : this.activeItem.width;
+    const h = height && height > 0 ? height : this.activeItem.height;
+    const parts: HTMLElement[] = [];
+
+    const extSpan = document.createElement('span');
+    extSpan.className = 'meta-ext';
+    extSpan.textContent = this.activeItem.ext.toUpperCase();
+    parts.push(extSpan);
+
+    const addSep = () => {
+      const sep = document.createElement('span');
+      sep.className = 'meta-sep';
+      sep.textContent = '·';
+      parts.push(sep);
+    };
+
+    if (w && h) {
+      addSep();
+      const dimSpan = document.createElement('span');
+      dimSpan.textContent = `${w} × ${h}`;
+      parts.push(dimSpan);
+    }
+
+    addSep();
+    const sizeSpan = document.createElement('span');
+    sizeSpan.textContent = formatBytes(this.activeItem.size);
+    parts.push(sizeSpan);
+
+    this.stageMetaEl.replaceChildren(...parts);
+    this.stageMetaEl.classList.remove('is-hidden');
   }
 }
