@@ -30,7 +30,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "category": "Graphics",
+    "category": "Graphics and Design",
     "shortDescription": "Fast photo & video gallery, media player, and crop/trim studio",
     "longDescription": "Mercek is a fast, native photo and video gallery, player, and lightweight crop/trim studio built with Rust and Tauri v2.",
     "icon": [
