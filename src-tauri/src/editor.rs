@@ -53,7 +53,12 @@ impl ExportCancelState {
             }
             #[cfg(not(windows))]
             {
-                let _ = p;
+                let _ = std::process::Command::new("kill")
+                    .args(["-TERM", &p.to_string()])
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn();
             }
         }
     }

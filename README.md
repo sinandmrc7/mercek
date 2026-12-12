@@ -10,37 +10,39 @@
 <h1 align="center">Mercek</h1>
 
 <p align="center">
-  <b>A fast, native Windows 11 photo &amp; video gallery, player, and crop/trim studio.</b><br>
-  Open any file from Explorer and glide through every photo and video in the folder with <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>C</kbd>, and <kbd>Z</kbd>.<br>
-  Built with Rust, Tauri v2, and WebView2.
+  <b>A fast, native photo &amp; video gallery, player, and crop/trim studio for Windows 11 and Linux.</b><br>
+  Open any file from your file manager and glide through every photo and video in the folder with <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>C</kbd>, and <kbd>Z</kbd>.<br>
+  Built with Rust, Tauri v2, WebView2 (Windows), and WebKitGTK (Linux).
 </p>
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>~12 MB</h3>single native Windows binary<br><sub>Tauri v2 · Rust + WebView2</sub></td>
+    <td align="center" width="25%"><h3>~12 MB</h3>single native binary (Win)<br><sub>Tauri v2 · Rust + WebView2 / WebKitGTK</sub></td>
     <td align="center" width="25%"><h3>Photos + Videos</h3>one continuous folder sequence<br><sub>10 image &amp; 6 video formats</sub></td>
     <td align="center" width="25%"><h3>Lossless Trim</h3>instant FFmpeg stream-copy<br><sub>plus crop &amp; format export</sub></td>
-    <td align="center" width="25%"><h3>HKCU Setup</h3>Windows 11 Default App ready<br><sub>no admin rights · 1-script uninstall</sub></td>
+    <td align="center" width="25%"><h3>OS Integration</h3>Windows HKCU · Linux .desktop<br><sub>AppImage &amp; .deb with MIME types</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sinandmrc7/mercek?label=release&labelColor=232326&color=3d3d44"></a>
+  <a href="https://github.com/sinandmrc7/mercek/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/sinandmrc7/mercek/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
-  <img alt="Tauri v2 + Rust" src="https://img.shields.io/badge/Tauri_v2-Rust_%2B_TypeScript-3d3d44?labelColor=232326">
+  <img alt="Linux x86_64 Beta" src="https://img.shields.io/badge/Linux-x86__64_(Beta)-3d3d44?labelColor=232326">
   <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-3d3d44?labelColor=232326"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/Download_for_Windows-232326?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Download for Linux (Beta)" src="https://img.shields.io/badge/Download_for_Linux_(Beta)-232326?style=for-the-badge&logo=linux&logoColor=white"></a>
   <a href="https://sinandmrc7.github.io/mercek/"><img alt="Project Website" src="https://img.shields.io/badge/Website-3d3d44?style=for-the-badge"></a>
 </p>
 
 > [!NOTE]
-> **Unsigned binary notice:** Release executables are not signed with an EV code-signing certificate yet. Windows SmartScreen may show *"Windows protected your PC"* on first launch — click **More info → Run anyway**, or inspect the source and build locally with `Derle_ve_Ac.bat`.
+> **Unsigned binary notice:** Windows release executables are not signed with an EV code-signing certificate yet. Windows SmartScreen may show *"Windows protected your PC"* on first launch — click **More info → Run anyway**, or inspect the source and build locally with `Derle_ve_Ac.bat`.
 
 > [!TIP]
-> **Optional FFmpeg:** Photos and standard HTML5/WebView2 video playback work out of the box with zero external dependencies. Install FFmpeg (`winget install Gyan.FFmpeg`) to unlock video thumbnails, detailed `ffprobe` codec/FPS metadata, and in-app video trimming, cropping, and format export.
+> **Optional FFmpeg:** Photos and standard video playback work out of the box. Install FFmpeg (`winget install Gyan.FFmpeg` on Windows, `sudo apt install ffmpeg` on Debian/Ubuntu) to unlock video thumbnails, detailed `ffprobe` codec/FPS metadata, and in-app video trimming, cropping, and format export.
 
 ---
 
@@ -123,8 +125,8 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 
 ## Installation
 
-### 1. Prebuilt Windows Release (Recommended)
-1. Download `Mercek-v0.1.0-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
+### 1. Windows 11 (Prebuilt Release)
+1. Download `Mercek-v0.2.0-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
 2. Extract the archive and run `mercek.exe` directly, **or** register Mercek as an optional Windows 11 Default App (per-user `HKCU`, no admin rights required):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
@@ -135,33 +137,45 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Kaldir.ps1
    ```
 
-### 2. Optional FFmpeg Setup
-```powershell
-winget install Gyan.FFmpeg
-```
-Restart Mercek after installation so `ffmpeg` and `ffprobe` are detected on `PATH`.
+### 2. Linux x86_64 (Beta — AppImage & .deb)
+1. Download either the portable AppImage or Debian/Ubuntu package from [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest):
+   ```bash
+   # Portable AppImage (bundles GStreamer media plugins)
+   chmod +x Mercek-v0.2.0-linux-x86_64.AppImage
+   ./Mercek-v0.2.0-linux-x86_64.AppImage
+
+   # Debian / Ubuntu (.deb with .desktop entry & MIME file associations)
+   sudo apt install ./Mercek-v0.2.0-linux-amd64.deb
+   ```
+2. **Optional Linux tools for full parity:**
+   - **FFmpeg** (video thumbnails, `ffprobe` metadata, trim/crop): `sudo apt install ffmpeg`
+   - **Clipboard copy (`Ctrl+C`):** `sudo apt install wl-clipboard` (Wayland) or `sudo apt install xclip` (X11)
+   - **`.deb` video codecs:** Ensure `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad`, and `gstreamer1.0-libav` are installed if MP4/H.264 playback requires codecs on your distro (the AppImage bundles them automatically).
 
 ### 3. Build from Source
-**Prerequisites (Windows 11):**
-- [Rust](https://rustup.rs/) (stable MSVC toolchain)
-- [Node.js](https://nodejs.org/) 20+
-- Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
+**Prerequisites:**
+- **All platforms:** [Rust](https://rustup.rs/) (stable) + [Node.js](https://nodejs.org/) 20+
+- **Windows 11:** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
+- **Ubuntu / Debian:**
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+  ```
 
-```powershell
+```bash
 git clone https://github.com/sinandmrc7/mercek.git
 cd mercek
 npm install
-npx tauri build --no-bundle
+npx tauri build
 ```
-Or run `Derle_ve_Ac.bat` to run Cargo unit tests, build the release binary, update `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, and launch the app.
+On Windows, you can run `Derle_ve_Ac.bat` instead to run Cargo tests, build the release binary, update `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, and launch the app.
 
 ---
 
 ## Architecture & Security
 
-- **Custom `mercek://` protocol (`src-tauri/src/protocol.rs`):** Streams local media asynchronously with strict HTTP byte-range bounds (max 2 MiB per chunk) and disk-cached thumbnails without copying files into memory.
+- **Custom `mercek://` protocol (`src-tauri/src/protocol.rs`):** Streams local media asynchronously with strict HTTP byte-range bounds (max 2 MiB per chunk) and disk-cached thumbnails (`%LOCALAPPDATA%\mercek\thumbs` on Windows, `$XDG_CACHE_HOME/mercek/thumbs` on Linux) without copying files into memory.
 - **Canonical path containment (`src-tauri/src/media.rs`):** Every `/media`, `/thumb`, rename, trash, and export request is checked against `AllowedRoots` (`fs::canonicalize` + extension allowlist) — preventing arbitrary filesystem reads from the WebView.
-- **Single-instance IPC (`src-tauri/src/single_instance.rs`):** Loopback TCP server guarded by a per-session random hex nonce in `%LOCALAPPDATA%\mercek\instance.lock`.
+- **Single-instance IPC (`src-tauri/src/single_instance.rs`):** Loopback TCP server guarded by a per-session random hex nonce (`%LOCALAPPDATA%\mercek\instance.lock` on Windows; `$XDG_RUNTIME_DIR/mercek/instance.lock` with `0600` permissions on Linux).
 - **Zero telemetry:** No analytics, no background network calls, and no external crash reporting.
 
 ---

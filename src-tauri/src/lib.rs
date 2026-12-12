@@ -46,6 +46,17 @@ fn get_initial_target(state: State<'_, AppState>) -> Option<String> {
         .and_then(|mut guard| guard.take())
 }
 
+fn normalize_cli_target(raw: &str) -> String {
+    if raw.starts_with("file://") {
+        if let Ok(parsed) = url::Url::parse(raw) {
+            if let Ok(pb) = parsed.to_file_path() {
+                return pb.to_string_lossy().into_owned();
+            }
+        }
+    }
+    raw.to_string()
+}
+
 #[tauri::command]
 fn open_path(
     path: String,
@@ -53,7 +64,8 @@ fn open_path(
     state: State<'_, AppState>,
 ) -> Result<FolderPayload, String> {
     let sort_mode = sort.as_deref().unwrap_or("name");
-    scan_folder(Path::new(&path), sort_mode, &state.allowed_roots)
+    let normalized = normalize_cli_target(&path);
+    scan_folder(Path::new(&normalized), sort_mode, &state.allowed_roots)
 }
 
 #[tauri::command]
@@ -170,7 +182,45 @@ fn reveal_in_explorer(path: String, state: State<'_, AppState>) -> Result<(), St
             .spawn()
             .map_err(|e| format!("Gezgin açılamadı: {}", e))?;
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let uri_ok = url::Url::from_file_path(&clean).ok().is_some_and(|u| {
+            std::process::Command::new("dbus-send")
+                .args([
+                    "--session",
+                    "--dest=org.freedesktop.FileManager1",
+                    "--type=method_call",
+                    "/org/freedesktop/FileManager1",
+                    "org.freedesktop.FileManager1.ShowItems",
+                    &format!("array:string:{}", u),
+                    "string:",
+                ])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success())
+        });
+        if !uri_ok {
+            let parent = clean.parent().unwrap_or(&clean);
+            std::process::Command::new("xdg-open")
+                .arg(parent)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|e| format!("Dosya yöneticisi açılamadı: {}", e))?;
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .args(["-R"])
+            .arg(&clean)
+            .spawn()
+            .map_err(|e| format!("Finder açılamadı: {}", e))?;
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         let _ = clean;
     }
@@ -208,18 +258,42 @@ fn sanitize_suffix(raw: &str) -> String {
     }
 }
 
+#[cfg(target_os = "linux")]
+async fn pipe_clipboard_tool(program: &str, args: &[&str], png_bytes: &[u8]) -> bool {
+    use tokio::io::AsyncWriteExt;
+
+    let mut cmd = tokio::process::Command::new(program);
+    cmd.args(args)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+
+    let Ok(mut child) = cmd.spawn() else {
+        return false;
+    };
+    if let Some(mut stdin) = child.stdin.take() {
+        if stdin.write_all(png_bytes).await.is_err() {
+            let _ = child.kill().await;
+            return false;
+        }
+        let _ = stdin.shutdown().await;
+    }
+    matches!(child.wait().await, Ok(status) if status.success())
+}
+
 #[tauri::command]
 async fn copy_png_to_clipboard(png_bytes: Vec<u8>) -> Result<(), String> {
     if png_bytes.is_empty() {
         return Err("Boş görüntü kopyalanamaz".to_string());
     }
-    let tmp = std::env::temp_dir().join(format!("mercek_clip_{}.png", std::process::id()));
-    tokio::fs::write(&tmp, &png_bytes)
-        .await
-        .map_err(|e| format!("Geçici pano dosyası yazılamadı: {}", e))?;
 
     #[cfg(windows)]
-    let res = {
+    {
+        let tmp = std::env::temp_dir().join(format!("mercek_clip_{}.png", std::process::id()));
+        tokio::fs::write(&tmp, &png_bytes)
+            .await
+            .map_err(|e| format!("Geçici pano dosyası yazılamadı: {}", e))?;
+
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         let mut cmd = tokio::process::Command::new("powershell.exe");
         cmd.args([
@@ -234,21 +308,38 @@ async fn copy_png_to_clipboard(png_bytes: Vec<u8>) -> Result<(), String> {
         .stderr(std::process::Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW);
 
-        match cmd.output().await {
+        let res = match cmd.output().await {
             Ok(out) if out.status.success() => Ok(()),
             Ok(out) => Err(format!(
                 "Panoya kopyalama başarısız: {}",
                 String::from_utf8_lossy(&out.stderr).trim()
             )),
             Err(e) => Err(format!("PowerShell pano hatası: {}", e)),
+        };
+        let _ = tokio::fs::remove_file(&tmp).await;
+        res
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let is_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
+        if is_wayland && pipe_clipboard_tool("wl-copy", &["--type", "image/png"], &png_bytes).await
+        {
+            return Ok(());
         }
-    };
+        if pipe_clipboard_tool("xclip", &["-selection", "clipboard", "-t", "image/png"], &png_bytes)
+            .await
+        {
+            return Ok(());
+        }
+        Err("Linux panoya kopyalama için wl-copy (Wayland) veya xclip (X11) gerekli".to_string())
+    }
 
-    #[cfg(not(windows))]
-    let res: Result<(), String> = Err("Yalnızca Windows pano yedeği destekleniyor".to_string());
-
-    let _ = tokio::fs::remove_file(&tmp).await;
-    res
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = png_bytes;
+        Err("Bu platformda pano yedeği desteklenmiyor".to_string())
+    }
 }
 
 #[tauri::command]
@@ -334,7 +425,7 @@ fn rename_file(
 
 #[cfg(test)]
 mod lib_tests {
-    use super::sanitize_suffix;
+    use super::{normalize_cli_target, sanitize_suffix};
 
     #[test]
     fn sanitize_suffix_strips_unsafe_chars() {
@@ -342,11 +433,24 @@ mod lib_tests {
         assert_eq!(sanitize_suffix("../evil?name"), "evilname");
         assert_eq!(sanitize_suffix("///"), "kare");
     }
+
+    #[test]
+    fn normalize_cli_target_handles_plain_and_file_uris() {
+        assert_eq!(normalize_cli_target("/tmp/photo.png"), "/tmp/photo.png");
+        #[cfg(windows)]
+        let parsed = normalize_cli_target("file:///C:/tmp/my%20photos/pic.png");
+        #[cfg(not(windows))]
+        let parsed = normalize_cli_target("file:///tmp/my%20photos/pic.png");
+        assert!(parsed.ends_with("pic.png") && parsed.contains("my photos"));
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let initial_arg = std::env::args().skip(1).find(|a| !a.starts_with('-'));
+    let initial_arg = std::env::args()
+        .skip(1)
+        .find(|a| !a.starts_with('-'))
+        .map(|a| normalize_cli_target(&a));
     if single_instance::try_forward_to_existing(initial_arg.as_deref()) {
         return;
     }

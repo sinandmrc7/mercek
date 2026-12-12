@@ -10,37 +10,39 @@
 <h1 align="center">Mercek</h1>
 
 <p align="center">
-  <b>Windows 11 için hızlı, yerel fotoğraf &amp; video galerisi, oynatıcı ve kesme/kırpma stüdyosu.</b><br>
-  Gezgin'den herhangi bir dosyayı açın; klasördeki tüm fotoğraf ve videolar arasında <kbd>←</kbd> <kbd>→</kbd>, <kbd>Boşluk</kbd>, <kbd>C</kbd> ve <kbd>Z</kbd> ile akıcı biçimde gezinin.<br>
-  Rust, Tauri v2 ve WebView2 ile geliştirildi.
+  <b>Windows 11 ve Linux için hızlı, yerel fotoğraf &amp; video galerisi, oynatıcı ve kesme/kırpma stüdyosu.</b><br>
+  Dosya yöneticisinden herhangi bir dosyayı açın; klasördeki tüm fotoğraf ve videolar arasında <kbd>←</kbd> <kbd>→</kbd>, <kbd>Boşluk</kbd>, <kbd>C</kbd> ve <kbd>Z</kbd> ile akıcı biçimde gezinin.<br>
+  Rust, Tauri v2, WebView2 (Windows) ve WebKitGTK (Linux) ile geliştirildi.
 </p>
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>~12 MB</h3>tek yerel Windows ikili dosyası<br><sub>Tauri v2 · Rust + WebView2</sub></td>
+    <td align="center" width="25%"><h3>~12 MB</h3>tek yerel ikili dosya (Win)<br><sub>Tauri v2 · Rust + WebView2 / WebKitGTK</sub></td>
     <td align="center" width="25%"><h3>Fotoğraf + Video</h3>tek kesintisiz klasör akışı<br><sub>10 görsel ve 6 video biçimi</sub></td>
     <td align="center" width="25%"><h3>Kayıpsız Kesme</h3>anında FFmpeg akış kopyalama<br><sub>kadraj kırpma ve biçim aktarımı</sub></td>
-    <td align="center" width="25%"><h3>HKCU Kurulum</h3>Windows 11 Varsayılan Uygulama<br><sub>yönetici yetkisi gerekmez · tek betikle kaldır</sub></td>
+    <td align="center" width="25%"><h3>Sistem Entegrasyonu</h3>Windows HKCU · Linux .desktop<br><sub>MIME destekli AppImage &amp; .deb</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/sinandmrc7/mercek?label=release&labelColor=232326&color=3d3d44"></a>
+  <a href="https://github.com/sinandmrc7/mercek/actions/workflows/ci.yml"><img alt="CI durumu" src="https://github.com/sinandmrc7/mercek/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
-  <img alt="Tauri v2 + Rust" src="https://img.shields.io/badge/Tauri_v2-Rust_%2B_TypeScript-3d3d44?labelColor=232326">
+  <img alt="Linux x86_64 Beta" src="https://img.shields.io/badge/Linux-x86__64_(Beta)-3d3d44?labelColor=232326">
   <a href="LICENSE"><img alt="GPL-3.0 lisansı" src="https://img.shields.io/badge/license-GPL--3.0-3d3d44?labelColor=232326"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Windows için İndir" src="https://img.shields.io/badge/Windows_i%C3%A7in_%C4%B0ndir-232326?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/sinandmrc7/mercek/releases/latest"><img alt="Linux (Beta) için İndir" src="https://img.shields.io/badge/Linux_(Beta)_%C4%B0ndir-232326?style=for-the-badge&logo=linux&logoColor=white"></a>
   <a href="https://sinandmrc7.github.io/mercek/"><img alt="Proje Sayfası" src="https://img.shields.io/badge/Proje_Sayfas%C4%B1-3d3d44?style=for-the-badge"></a>
 </p>
 
 > [!NOTE]
-> **İmzasız ikili dosya notu:** Release paketindeki `mercek.exe` henüz ticari bir kod imzalama sertifikasıyla imzalı değildir. İlk açılışta Windows SmartScreen *"Windows kişisel bilgisayarınızı korudu"* uyarısı gösterirse **Ek bilgi → Yine de çalıştır** seçebilir ya da kaynak koddan `Derle_ve_Ac.bat` ile kendiniz derleyebilirsiniz.
+> **İmzasız ikili dosya notu:** Windows paketindeki `mercek.exe` henüz ticari bir kod imzalama sertifikasıyla imzalı değildir. İlk açılışta Windows SmartScreen *"Windows kişisel bilgisayarınızı korudu"* uyarısı gösterirse **Ek bilgi → Yine de çalıştır** seçebilir ya da kaynak koddan `Derle_ve_Ac.bat` ile kendiniz derleyebilirsiniz.
 
 > [!TIP]
-> **İsteğe bağlı FFmpeg:** Fotoğraflar ve standart HTML5/WebView2 video oynatma hiçbir ek kurulum gerektirmeden çalışır. Video küçük resimleri, ayrıntılı `ffprobe` kodek/FPS bilgileri ve uygulama içi video kesme, kadraj kırpma ve dışa aktarım için FFmpeg (`winget install Gyan.FFmpeg`) kurmanız yeterlidir.
+> **İsteğe bağlı FFmpeg:** Fotoğraflar ve standart video oynatma ek kurulum olmadan çalışır. Video küçük resimleri, ayrıntılı `ffprobe` kodek/FPS bilgileri ve uygulama içi video kesme, kadraj kırpma ve dışa aktarım için FFmpeg kurmanız yeterlidir (Windows: `winget install Gyan.FFmpeg`, Debian/Ubuntu: `sudo apt install ffmpeg`).
 
 ---
 
@@ -123,8 +125,8 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 ## Kurulum
 
-### 1. Hazır Windows Sürümü (Önerilen)
-1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.1.0-windows-x64.zip` paketini indirin.
+### 1. Windows 11 (Hazır Sürüm)
+1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.0-windows-x64.zip` paketini indirin.
 2. Arşivi çıkarıp `mercek.exe` dosyasını doğrudan çalıştırın **veya** Mercek'i Windows 11 Varsayılan Uygulamalar listesine kaydedin (yalnızca kullanıcı düzeyinde `HKCU`, yönetici izni gerektirmez):
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
@@ -135,33 +137,45 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Kaldir.ps1
    ```
 
-### 2. İsteğe Bağlı FFmpeg Kurulumu
-```powershell
-winget install Gyan.FFmpeg
-```
-Kurulumdan sonra `ffmpeg` ve `ffprobe` araçlarının `PATH` üzerinden tanınması için Mercek'i yeniden başlatın.
+### 2. Linux x86_64 (Beta — AppImage ve .deb)
+1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından taşınabilir `.AppImage` ya da Debian/Ubuntu `.deb` paketini indirin:
+   ```bash
+   # Taşınabilir AppImage (GStreamer medya eklentilerini içinde taşır)
+   chmod +x Mercek-v0.2.0-linux-x86_64.AppImage
+   ./Mercek-v0.2.0-linux-x86_64.AppImage
+
+   # Debian / Ubuntu (.desktop ve MIME dosya ilişkilendirmeleri dahil)
+   sudo apt install ./Mercek-v0.2.0-linux-amd64.deb
+   ```
+2. **Tam özellik uyumu için isteğe bağlı Linux araçları:**
+   - **FFmpeg** (video küçük resimleri, `ffprobe` bilgisi, kesme/kırpma): `sudo apt install ffmpeg`
+   - **Panoya kopyalama (`Ctrl+C`):** Wayland için `sudo apt install wl-clipboard`, X11 için `sudo apt install xclip`
+   - **`.deb` için video kodekleri:** Dağıtımınızda MP4/H.264 oynatma için gerekirse `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad` ve `gstreamer1.0-libav` paketlerini kurun (AppImage bunları dahili olarak taşır).
 
 ### 3. Kaynak Koddan Derleme
-**Gereksinimler (Windows 11):**
-- [Rust](https://rustup.rs/) (kararlı MSVC toolchain)
-- [Node.js](https://nodejs.org/) 20+
-- Microsoft Edge WebView2 Runtime (Windows 11'de yerleşik gelir)
+**Gereksinimler:**
+- **Tüm platformlar:** [Rust](https://rustup.rs/) (kararlı) + [Node.js](https://nodejs.org/) 20+
+- **Windows 11:** Microsoft Edge WebView2 Runtime (Windows 11'de yerleşik gelir)
+- **Ubuntu / Debian:**
+  ```bash
+  sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+  ```
 
-```powershell
+```bash
 git clone https://github.com/sinandmrc7/mercek.git
 cd mercek
 npm install
-npx tauri build --no-bundle
+npx tauri build
 ```
-Alternatif olarak `Derle_ve_Ac.bat` dosyasını çalıştırarak Rust birim testlerini doğrulayabilir, release ikili dosyasını derleyip `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` konumunu güncelleyebilirsiniz.
+Windows'ta alternatif olarak `Derle_ve_Ac.bat` dosyasını çalıştırarak Rust birim testlerini doğrulayabilir, release ikili dosyasını derleyip `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` konumunu güncelleyebilirsiniz.
 
 ---
 
 ## Mimari ve Güvenlik
 
-- **Özel `mercek://` protokolü (`src-tauri/src/protocol.rs`):** Yerel medyayı belleğe kopyalamadan, parça başına en fazla 2 MiB sınırıyla asenkron HTTP byte-range akışı ve önbellekli küçük resim sunar.
+- **Özel `mercek://` protokolü (`src-tauri/src/protocol.rs`):** Yerel medyayı belleğe kopyalamadan, parça başına en fazla 2 MiB sınırıyla asenkron HTTP byte-range akışı ve önbellekli küçük resim (Windows'ta `%LOCALAPPDATA%\mercek\thumbs`, Linux'ta `$XDG_CACHE_HOME/mercek/thumbs`) sunar.
 - **Kanonik yol sınırı (`src-tauri/src/media.rs`):** Her `/media`, `/thumb`, yeniden adlandırma, çöp kutusu ve dışa aktarma isteği `AllowedRoots` (`fs::canonicalize` + uzantı beyaz listesi) üzerinden doğrulanır.
-- **Tek örnek IPC (`src-tauri/src/single_instance.rs`):** `%LOCALAPPDATA%\mercek\instance.lock` içinde oturuma özel rastgele hex nonce ile korunan yerel loopback TCP dinleyicisi.
+- **Tek örnek IPC (`src-tauri/src/single_instance.rs`):** Oturuma özel rastgele hex nonce ile korunan yerel loopback TCP dinleyicisi (Windows'ta `%LOCALAPPDATA%\mercek\instance.lock`, Linux'ta `0600` izinli `$XDG_RUNTIME_DIR/mercek/instance.lock`).
 - **Sıfır telemetri:** Analitik, arka plan ağ çağrısı veya dış hata raporlaması yoktur.
 
 ---

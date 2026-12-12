@@ -9,9 +9,28 @@ use tauri::{AppHandle, Emitter, Manager};
 const IPC_TIMEOUT: Duration = Duration::from_millis(250);
 
 fn lock_file_path() -> PathBuf {
+    #[cfg(windows)]
     let base = std::env::var_os("LOCALAPPDATA")
+        .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
+
+    #[cfg(not(windows))]
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("XDG_CACHE_HOME")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        })
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .map(|h| PathBuf::from(h).join(".cache"))
+        })
+        .unwrap_or_else(std::env::temp_dir);
+
     base.join("mercek").join("instance.lock")
 }
 
@@ -111,6 +130,11 @@ pub fn start_ipc_server(app_handle: AppHandle) {
         let _ = fs::create_dir_all(parent);
     }
     let _ = fs::write(&lock_path, format!("{}\n{}\n", local_addr.port(), nonce));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&lock_path, fs::Permissions::from_mode(0o600));
+    }
 
     std::thread::spawn(move || {
         for conn in listener.incoming().flatten() {

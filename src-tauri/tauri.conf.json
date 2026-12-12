@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Mercek",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.siren.mercek",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -24,17 +24,44 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' http://mercek.localhost https://mercek.localhost mercek: data: blob:; media-src 'self' http://mercek.localhost https://mercek.localhost mercek: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';"
+      "csp": "default-src 'self'; img-src 'self' http://mercek.localhost https://mercek.localhost mercek://localhost mercek: data: blob:; media-src 'self' http://mercek.localhost https://mercek.localhost mercek://localhost mercek: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';"
     }
   },
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Graphics",
+    "shortDescription": "Fast photo & video gallery, media player, and crop/trim studio",
+    "longDescription": "Mercek is a fast, native photo and video gallery, player, and lightweight crop/trim studio built with Rust and Tauri v2.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
+    ],
+    "fileAssociations": [
+      { "ext": ["jpg", "jpeg", "jfif"], "mimeType": "image/jpeg", "name": "JPEG Image" },
+      { "ext": ["png"], "mimeType": "image/png", "name": "PNG Image" },
+      { "ext": ["webp"], "mimeType": "image/webp", "name": "WebP Image" },
+      { "ext": ["gif"], "mimeType": "image/gif", "name": "GIF Image" },
+      { "ext": ["bmp"], "mimeType": "image/bmp", "name": "BMP Image" },
+      { "ext": ["avif"], "mimeType": "image/avif", "name": "AVIF Image" },
+      { "ext": ["svg"], "mimeType": "image/svg+xml", "name": "SVG Image" },
+      { "ext": ["ico"], "mimeType": "image/x-icon", "name": "Icon" },
+      { "ext": ["mp4"], "mimeType": "video/mp4", "name": "MP4 Video" },
+      { "ext": ["webm"], "mimeType": "video/webm", "name": "WebM Video" },
+      { "ext": ["mov"], "mimeType": "video/quicktime", "name": "QuickTime Video" },
+      { "ext": ["m4v"], "mimeType": "video/x-m4v", "name": "M4V Video" },
+      { "ext": ["mkv"], "mimeType": "video/x-matroska", "name": "Matroska Video" },
+      { "ext": ["ogv"], "mimeType": "video/ogg", "name": "Ogg Video" }
+    ],
+    "linux": {
+      "deb": {
+        "section": "graphics"
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    }
   }
 }

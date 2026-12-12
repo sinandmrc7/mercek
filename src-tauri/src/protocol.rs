@@ -166,3 +166,22 @@ fn text_response(status: StatusCode, msg: &str) -> Response<Vec<u8>> {
         .body(msg.as_bytes().to_vec())
         .unwrap()
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn custom_protocol_uris_parse_across_windows_and_linux_origins() {
+        let win_uri = "http://mercek.localhost/media?path=C%3A%5CResim%5Cfoto.png";
+        let lin_uri = "mercek://localhost/media?path=%2Ftmp%2Ffoto.png";
+
+        let w = url::Url::parse(win_uri).unwrap();
+        let l = url::Url::parse(lin_uri).unwrap();
+
+        assert_eq!(w.path(), "/media");
+        assert_eq!(l.path(), "/media");
+        assert_eq!(
+            l.query_pairs().find(|(k, _)| k == "path").unwrap().1,
+            "/tmp/foto.png"
+        );
+    }
+}
