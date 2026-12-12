@@ -130,26 +130,24 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 ## Installation
 
 ### 1. Windows 11 (Prebuilt Release)
-1. Download `Mercek-v0.2.0-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
-2. Extract the archive and run `mercek.exe` directly, **or** register Mercek as an optional Windows 11 Default App (per-user `HKCU`, no admin rights required):
+1. Download `Mercek-v0.2.1-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
+2. Extract the archive and run `mercek.exe` directly.
+3. To open photos & videos with Mercek by default, click **"Windows Varsayılan Uygulama olarak ayarla"** on the welcome screen (or **`⋯` → Varsayılan Uygulama Yap** anytime) — it registers Mercek cleanly under per-user `HKCU` (no admin rights) and opens Windows 11 Default Apps directly so you pick the file types.
+4. *Optional desktop install script:* If you also want `mercek.exe` copied to `%LOCALAPPDATA%\Programs\Mercek\` with a Start Menu shortcut:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
    ```
-   This installs to `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, creates a Start Menu shortcut, registers supported extensions cleanly under `HKCU`, and opens Windows Default Apps so you choose which formats Mercek opens.
-3. To cleanly remove the installation and all `HKCU` registry entries at any time:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Kaldir.ps1
-   ```
+   You can unregister anytime from the `⋯` menu (**Varsayılan Kaydını Kaldır**) or by running `Varsayilan_Kaldir.ps1`.
 
 ### 2. Linux x86_64 (Beta — AppImage & .deb)
 1. Download either the portable AppImage or Debian/Ubuntu package from [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest):
    ```bash
    # Portable AppImage (bundles GStreamer media plugins)
-   chmod +x Mercek-v0.2.0-linux-x86_64.AppImage
-   ./Mercek-v0.2.0-linux-x86_64.AppImage
+   chmod +x Mercek-v0.2.1-linux-x86_64.AppImage
+   ./Mercek-v0.2.1-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.deb with .desktop entry & MIME file associations)
-   sudo apt install ./Mercek-v0.2.0-linux-amd64.deb
+   sudo apt install ./Mercek-v0.2.1-linux-amd64.deb
    ```
 2. **Optional Linux tools for full parity:**
    - **FFmpeg** (video thumbnails, `ffprobe` metadata, trim/crop): `sudo apt install ffmpeg`

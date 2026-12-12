@@ -1,3 +1,4 @@
+mod default_apps;
 mod editor;
 mod media;
 mod protocol;
@@ -423,6 +424,21 @@ fn rename_file(
     rename_media_file(Path::new(&path), &new_name, &state.allowed_roots)
 }
 
+#[tauri::command]
+fn get_default_app_status() -> default_apps::DefaultAppStatus {
+    default_apps::get_status()
+}
+
+#[tauri::command]
+fn register_default_app() -> Result<String, String> {
+    default_apps::register_and_open_settings()
+}
+
+#[tauri::command]
+fn unregister_default_app() -> Result<(), String> {
+    default_apps::unregister()
+}
+
 #[cfg(test)]
 mod lib_tests {
     use super::{normalize_cli_target, sanitize_suffix};
@@ -497,7 +513,10 @@ pub fn run() {
             export_video,
             cancel_export,
             get_video_strip,
-            rename_file
+            rename_file,
+            get_default_app_status,
+            register_default_app,
+            unregister_default_app
         ])
         .run(tauri::generate_context!())
         .expect("Mercek başlatılırken hata oluştu");

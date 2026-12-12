@@ -94,6 +94,23 @@ export async function renameFile(path: string, newName: string): Promise<string>
   return invoke<string>('rename_file', { path, newName });
 }
 
+export interface DefaultAppStatus {
+  supported: boolean;
+  registered: boolean;
+}
+
+export async function getDefaultAppStatus(): Promise<DefaultAppStatus> {
+  return invoke<DefaultAppStatus>('get_default_app_status');
+}
+
+export async function registerDefaultApp(): Promise<string> {
+  return invoke<string>('register_default_app');
+}
+
+export async function unregisterDefaultApp(): Promise<void> {
+  return invoke<void>('unregister_default_app');
+}
+
 export async function pickFolder(): Promise<string | null> {
   const result = await open({
     directory: true,

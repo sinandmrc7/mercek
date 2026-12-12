@@ -55,7 +55,7 @@ const I18N = {
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Build from Source',
     winInstallDesc:
-      'Download the portable zip, extract it, and run mercek.exe directly — or run the optional per-user script to register Mercek in Windows 11 Default Apps without admin rights.',
+      'Download the portable zip, extract it, and run mercek.exe — then click ⋯ → Varsayılan Uygulama Yap inside Mercek to register under HKCU and open Windows 11 Default Apps with zero scripts.',
     winSmartScreenNote:
       'SmartScreen notice: Release binaries are not EV code-signed yet. Click More info → Run anyway on first launch, or build locally from source.',
     linuxInstallDesc:
@@ -157,7 +157,7 @@ const I18N = {
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Kaynaktan Derle',
     winInstallDesc:
-      'Taşınabilir zip arşivini açıp doğrudan mercek.exe dosyasını çalıştırın — ya da yönetici izni gerektirmeyen kullanıcı betiğiyle Windows 11 Varsayılan Uygulamalar listesine ekleyin.',
+      'Taşınabilir zip arşivini açıp doğrudan mercek.exe dosyasını çalıştırın — ardından uygulama içinden ⋯ → Varsayılan Uygulama Yap ile ek betik gerekmeden Windows 11 Varsayılan Uygulamalar ekranını açın.',
     winSmartScreenNote:
       'SmartScreen notu: Release ikili dosyaları henüz EV sertifikalı değildir. İlk açılışta Ek bilgi → Yine de çalıştır seçebilir veya kaynaktan derleyebilirsiniz.',
     linuxInstallDesc:

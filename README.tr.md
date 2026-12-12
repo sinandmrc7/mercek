@@ -130,26 +130,24 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 ## Kurulum
 
 ### 1. Windows 11 (Hazır Sürüm)
-1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.0-windows-x64.zip` paketini indirin.
-2. Arşivi çıkarıp `mercek.exe` dosyasını doğrudan çalıştırın **veya** Mercek'i Windows 11 Varsayılan Uygulamalar listesine kaydedin (yalnızca kullanıcı düzeyinde `HKCU`, yönetici izni gerektirmez):
+1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.1-windows-x64.zip` paketini indirin.
+2. Arşivi çıkarıp doğrudan `mercek.exe` dosyasını çalıştırın.
+3. Fotoğraf ve videoları varsayılan olarak Mercek'le açmak için karşılama ekranındaki **"Windows Varsayılan Uygulama olarak ayarla"** düğmesine (veya herhangi bir anda **`⋯` → Varsayılan Uygulama Yap** seçeneğine) tıklayın — yönetici izni olmadan kullanıcı düzeyinde (`HKCU`) kaydı yazar ve dosya türlerini seçmeniz için doğrudan Windows 11 Varsayılan Uygulamalar ekranını açar.
+4. *İsteğe bağlı sistem kurulumu:* Uygulamayı `%LOCALAPPDATA%\Programs\Mercek\` klasörüne kopyalayıp Başlat Menüsü kısayolu oluşturmak isterseniz şu betiği de çalıştırabilirsiniz:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
    ```
-   Bu betik uygulamayı `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` konumuna kopyalar, Başlat Menüsü kısayolu oluşturur, desteklenen uzantıları `HKCU` altında kaydeder ve hangi uzantıları Mercek'in açacağını seçebilmeniz için Windows Varsayılan Uygulamalar ekranını açar.
-3. Kurulumu ve tüm `HKCU` kayıtlarını istediğiniz zaman temizce kaldırmak için:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Kaldir.ps1
-   ```
+   Kaydı istediğiniz zaman `⋯` menüsünden (**Varsayılan Kaydını Kaldır**) veya `Varsayilan_Kaldir.ps1` ile temizleyebilirsiniz.
 
 ### 2. Linux x86_64 (Beta — AppImage ve .deb)
 1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından taşınabilir `.AppImage` ya da Debian/Ubuntu `.deb` paketini indirin:
    ```bash
    # Taşınabilir AppImage (GStreamer medya eklentilerini içinde taşır)
-   chmod +x Mercek-v0.2.0-linux-x86_64.AppImage
-   ./Mercek-v0.2.0-linux-x86_64.AppImage
+   chmod +x Mercek-v0.2.1-linux-x86_64.AppImage
+   ./Mercek-v0.2.1-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.desktop ve MIME dosya ilişkilendirmeleri dahil)
-   sudo apt install ./Mercek-v0.2.0-linux-amd64.deb
+   sudo apt install ./Mercek-v0.2.1-linux-amd64.deb
    ```
 2. **Tam özellik uyumu için isteğe bağlı Linux araçları:**
    - **FFmpeg** (video küçük resimleri, `ffprobe` bilgisi, kesme/kırpma): `sudo apt install ffmpeg`

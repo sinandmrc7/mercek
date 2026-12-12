@@ -1497,6 +1497,29 @@ input[type='range'].vizor-range:focus-visible {
   margin-top: 4px;
 }
 
+.empty-default-hint {
+  margin-top: 10px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.empty-default-hint:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--text);
+}
+
 /* Modals (Shortcuts & Inline Rename) */
 .modal-backdrop {
   position: absolute;

@@ -3,14 +3,18 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   cancelExport,
+  getDefaultAppStatus,
   getInitialTarget,
   initProtocolOrigin,
   openExternal,
   openPath,
   pickFolder,
   pickMediaFile,
+  registerDefaultApp,
   renameFile,
   revealInExplorer,
+  unregisterDefaultApp,
+  type DefaultAppStatus,
 } from './api';
 import { FloatingMenu, type MenuEntry } from './contextMenu';
 import { MediaEditor } from './editorOverlay';
@@ -194,6 +198,9 @@ root.innerHTML = `
             <button type="button" class="action-btn primary" id="empty-open-folder">${ICONS.folder}<span>Klasör Aç</span></button>
             <button type="button" class="action-btn" id="empty-open-file">${ICONS.file}<span>Dosya Aç</span></button>
           </div>
+          <button type="button" class="empty-default-hint is-hidden" id="empty-default-app-btn">
+            ${ICONS.sliders}<span>Windows Varsayılan Uygulama olarak ayarla</span>
+          </button>
         </div>
       </div>
     </main>
@@ -312,6 +319,37 @@ let slideshowActive = false;
 let slideshowTimer: number | undefined;
 let toastTimer: number | undefined;
 let idleTimer: number | undefined;
+let defaultAppStatus: DefaultAppStatus = { supported: false, registered: false };
+const emptyDefaultAppBtn = document.querySelector('#empty-default-app-btn') as HTMLButtonElement;
+
+function syncDefaultAppUi(): void {
+  emptyDefaultAppBtn.classList.toggle(
+    'is-hidden',
+    !defaultAppStatus.supported || defaultAppStatus.registered,
+  );
+}
+
+async function handleRegisterDefaultApp(): Promise<void> {
+  try {
+    await registerDefaultApp();
+    defaultAppStatus = { ...defaultAppStatus, registered: true };
+    syncDefaultAppUi();
+    showToast('Windows Varsayılan Uygulamalar açıldı — uzantıları buradan seçebilirsiniz');
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : String(err));
+  }
+}
+
+async function handleUnregisterDefaultApp(): Promise<void> {
+  try {
+    await unregisterDefaultApp();
+    defaultAppStatus = { ...defaultAppStatus, registered: false };
+    syncDefaultAppUi();
+    showToast('Varsayılan uygulama kaydı kaldırıldı');
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : String(err));
+  }
+}
 
 function showToast(msg: string): void {
   toastEl.textContent = msg;
@@ -792,6 +830,31 @@ function buildMoreMenu(): MenuEntry[] {
         showToast(next ? 'Tekerlekle ses kontrolü açık' : 'Tekerlekle ses kontrolü kapalı');
       },
     },
+    ...(defaultAppStatus.supported
+      ? ([
+          {
+            kind: 'item',
+            id: 'more-default-app',
+            label: defaultAppStatus.registered
+              ? 'Varsayılan Uygulamaları Aç'
+              : 'Varsayılan Uygulama Yap',
+            icon: defaultAppStatus.registered ? ICONS.check : ICONS.sliders,
+            shortcut: defaultAppStatus.registered ? 'Kayıtlı' : undefined,
+            onSelect: () => void handleRegisterDefaultApp(),
+          },
+          ...(defaultAppStatus.registered
+            ? [
+                {
+                  kind: 'item' as const,
+                  id: 'more-unregister-default',
+                  label: 'Varsayılan Kaydını Kaldır',
+                  icon: ICONS.undo,
+                  onSelect: () => void handleUnregisterDefaultApp(),
+                },
+              ]
+            : []),
+        ] satisfies MenuEntry[])
+      : []),
     {
       kind: 'item',
       id: 'more-shortcuts',
@@ -855,6 +918,7 @@ function bindEvents(): void {
 
   document.querySelector('#empty-open-folder')?.addEventListener('click', () => void openFolderDialog());
   document.querySelector('#empty-open-file')?.addEventListener('click', () => void openFileDialog());
+  emptyDefaultAppBtn.addEventListener('click', () => void handleRegisterDefaultApp());
 
   gridToggleBtn.addEventListener('click', () => {
     if (items.length === 0) return;
@@ -1236,6 +1300,12 @@ function bindEvents(): void {
 async function bootstrap(): Promise<void> {
   await initProtocolOrigin();
   bindEvents();
+  try {
+    defaultAppStatus = await getDefaultAppStatus();
+  } catch {
+    defaultAppStatus = { supported: false, registered: false };
+  }
+  syncDefaultAppUi();
   await listen<string>('mercek://open-path', (event) => {
     if (event.payload) {
       void loadTarget(event.payload, true);
