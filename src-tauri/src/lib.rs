@@ -439,6 +439,21 @@ fn unregister_default_app() -> Result<(), String> {
     default_apps::unregister()
 }
 
+#[tauri::command]
+fn check_ffmpeg_available() -> bool {
+    let mut cmd = std::process::Command::new("ffmpeg");
+    cmd.arg("-version")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    cmd.status().is_ok_and(|s| s.success())
+}
+
 #[cfg(test)]
 mod lib_tests {
     use super::{normalize_cli_target, sanitize_suffix};
@@ -516,7 +531,8 @@ pub fn run() {
             rename_file,
             get_default_app_status,
             register_default_app,
-            unregister_default_app
+            unregister_default_app,
+            check_ffmpeg_available
         ])
         .run(tauri::generate_context!())
         .expect("Mercek başlatılırken hata oluştu");

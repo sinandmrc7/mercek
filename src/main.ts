@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   cancelExport,
+  checkFfmpegAvailable,
   getDefaultAppStatus,
   getInitialTarget,
   initProtocolOrigin,
@@ -48,6 +49,7 @@ root.innerHTML = `
         <button type="button" class="ui-btn" id="btn-save-as" title="Farklı Kaydet (Ctrl+Shift+S)">${ICONS.save}</button>
         <span class="hairline-div"></span>
         <button type="button" class="ui-btn" id="btn-info-toggle" title="Dosya bilgisi (I)">${ICONS.info}</button>
+        <button type="button" class="ui-btn" id="btn-settings-toggle" title="Ayarlar (Ctrl+,)">${ICONS.settings}</button>
         <button type="button" class="ui-btn" id="btn-more-menu" title="Diğer seçenekler">${ICONS.more}</button>
       </nav>
 
@@ -240,7 +242,67 @@ root.innerHTML = `
           <div class="sc-row"><span>Yeniden adlandır</span><kbd>F2</kbd></div>
           <div class="sc-row"><span>Slayt gösterisi</span><kbd>S</kbd></div>
           <div class="sc-row"><span>Izgara / Şerit / Bilgi</span><kbd>G / T / I</kbd></div>
+          <div class="sc-row"><span>Ayarlar</span><kbd>Ctrl+,</kbd></div>
           <div class="sc-row"><span>Yol kopyala / Yenile</span><kbd>Ctrl+Shift+C / F5</kbd></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-card settings-card glass-menu">
+        <div class="modal-head">
+          <span class="info-title" id="settings-modal-title">Ayarlar</span>
+          <button type="button" class="ui-btn" id="settings-close-btn" title="Kapat (Esc)">${ICONS.close}</button>
+        </div>
+
+        <div class="settings-section" id="settings-default-app-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">Windows Varsayılan Uygulama</span>
+            <span class="settings-status-pill" id="settings-default-badge">Kontrol ediliyor</span>
+          </div>
+          <p class="settings-hint">
+            Fotoğraf ve videoları çift tıklayınca doğrudan Mercek ile açmak için uygulamayı Windows'a kaydedin.
+          </p>
+          <div class="settings-btn-row">
+            <button type="button" class="action-btn primary" id="settings-default-register-btn">
+              ${ICONS.sliders}<span>Varsayılan Uygulama Yap</span>
+            </button>
+            <button type="button" class="action-btn is-hidden" id="settings-default-unregister-btn">
+              ${ICONS.undo}<span>Kaydı Kaldır</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-title">Oynatma ve Kontroller</div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label">Fare tekerleğiyle video sesi</div>
+              <div class="settings-hint">Video oynatırken tekerlekle sesi ±%5 değiştir</div>
+            </div>
+            <button type="button" role="switch" class="settings-switch" id="settings-wheel-volume-switch" aria-checked="true" aria-label="Fare tekerleğiyle video sesi">
+              <span class="settings-switch-thumb"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title">Video Düzenleme (FFmpeg)</span>
+            <span class="settings-status-pill" id="settings-ffmpeg-badge">Kontrol ediliyor</span>
+          </div>
+          <p class="settings-hint">
+            Video kırpma, kesme, kare küçük resimleri ve farklı biçime dışa aktarım için sistemde FFmpeg gereklidir.
+          </p>
+          <div class="settings-cmd-row is-hidden" id="settings-ffmpeg-install-row">
+            <code class="settings-cmd-code" id="settings-ffmpeg-cmd">winget install Gyan.FFmpeg</code>
+            <button type="button" class="aspect-pill" id="settings-ffmpeg-copy-btn">Komutu Kopyala</button>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <span class="settings-version">Mercek v0.2.2</span>
+          <button type="button" class="aspect-pill" id="settings-shortcuts-btn">Klavye Kısayolları (?)</button>
         </div>
       </div>
     </div>
@@ -293,8 +355,10 @@ const stripToggleBtn = document.querySelector('#btn-strip-toggle') as HTMLButton
 const editToggleBtn = document.querySelector('#btn-edit-toggle') as HTMLButtonElement;
 const saveAsBtn = document.querySelector('#btn-save-as') as HTMLButtonElement;
 const infoToggleBtn = document.querySelector('#btn-info-toggle') as HTMLButtonElement;
+const settingsToggleBtn = document.querySelector('#btn-settings-toggle') as HTMLButtonElement;
 const moreMenuBtn = document.querySelector('#btn-more-menu') as HTMLButtonElement;
 const shortcutsModalEl = document.querySelector('#shortcuts-modal') as HTMLElement;
+const settingsModalEl = document.querySelector('#settings-modal') as HTMLElement;
 const renameModalEl = document.querySelector('#rename-modal') as HTMLElement;
 const renameInputEl = document.querySelector('#rename-input') as HTMLInputElement;
 const pinToggleBtn = document.querySelector('#btn-pin-toggle') as HTMLButtonElement;
@@ -319,20 +383,106 @@ let slideshowActive = false;
 let slideshowTimer: number | undefined;
 let toastTimer: number | undefined;
 let idleTimer: number | undefined;
-let defaultAppStatus: DefaultAppStatus = { supported: false, registered: false };
+let defaultAppStatus: DefaultAppStatus = { supported: false, registered: false, pathMatches: false };
+let ffmpegAvailable: boolean | null = null;
 const emptyDefaultAppBtn = document.querySelector('#empty-default-app-btn') as HTMLButtonElement;
+const settingsDefaultSectionEl = document.querySelector('#settings-default-app-section') as HTMLElement;
+const settingsDefaultBadgeEl = document.querySelector('#settings-default-badge') as HTMLElement;
+const settingsDefaultRegisterBtn = document.querySelector('#settings-default-register-btn') as HTMLButtonElement;
+const settingsDefaultUnregisterBtn = document.querySelector('#settings-default-unregister-btn') as HTMLButtonElement;
+const settingsWheelVolumeSwitch = document.querySelector('#settings-wheel-volume-switch') as HTMLButtonElement;
+const settingsFfmpegBadgeEl = document.querySelector('#settings-ffmpeg-badge') as HTMLElement;
+const settingsFfmpegInstallRowEl = document.querySelector('#settings-ffmpeg-install-row') as HTMLElement;
+const settingsFfmpegCmdEl = document.querySelector('#settings-ffmpeg-cmd') as HTMLElement;
 
 function syncDefaultAppUi(): void {
+  const needsSetupOrRelocate = !defaultAppStatus.registered || !defaultAppStatus.pathMatches;
   emptyDefaultAppBtn.classList.toggle(
     'is-hidden',
-    !defaultAppStatus.supported || defaultAppStatus.registered,
+    !defaultAppStatus.supported || !needsSetupOrRelocate,
   );
+  const emptySpan = emptyDefaultAppBtn.querySelector('span');
+  if (emptySpan) {
+    emptySpan.textContent =
+      defaultAppStatus.registered && !defaultAppStatus.pathMatches
+        ? 'Varsayılan uygulama konumunu güncelle'
+        : 'Windows Varsayılan Uygulama olarak ayarla';
+  }
+
+  settingsDefaultSectionEl.classList.toggle('is-hidden', !defaultAppStatus.supported);
+  if (defaultAppStatus.supported) {
+    settingsDefaultBadgeEl.classList.remove('is-ok', 'is-warn');
+    if (defaultAppStatus.registered && defaultAppStatus.pathMatches) {
+      settingsDefaultBadgeEl.textContent = 'Kayıtlı';
+      settingsDefaultBadgeEl.classList.add('is-ok');
+    } else if (defaultAppStatus.registered) {
+      settingsDefaultBadgeEl.textContent = 'Konum değişti';
+      settingsDefaultBadgeEl.classList.add('is-warn');
+    } else {
+      settingsDefaultBadgeEl.textContent = 'Kayıtlı değil';
+    }
+
+    const regLabel = settingsDefaultRegisterBtn.querySelector('span');
+    if (regLabel) {
+      if (!defaultAppStatus.registered) {
+        regLabel.textContent = 'Varsayılan Uygulama Yap';
+      } else if (!defaultAppStatus.pathMatches) {
+        regLabel.textContent = 'Konumu Güncelle ve Aç';
+      } else {
+        regLabel.textContent = 'Varsayılan Uygulamaları Aç';
+      }
+    }
+    settingsDefaultUnregisterBtn.classList.toggle('is-hidden', !defaultAppStatus.registered);
+  }
+
+  const wheelEnabled = viewer.isWheelVolumeEnabled();
+  settingsWheelVolumeSwitch.setAttribute('aria-checked', wheelEnabled ? 'true' : 'false');
+  settingsWheelVolumeSwitch.classList.toggle('is-checked', wheelEnabled);
+}
+
+function syncFfmpegUi(): void {
+  settingsFfmpegBadgeEl.classList.remove('is-ok', 'is-warn');
+  if (ffmpegAvailable === true) {
+    settingsFfmpegBadgeEl.textContent = 'Kurulu';
+    settingsFfmpegBadgeEl.classList.add('is-ok');
+    settingsFfmpegInstallRowEl.classList.add('is-hidden');
+  } else if (ffmpegAvailable === false) {
+    settingsFfmpegBadgeEl.textContent = 'Bulunamadı';
+    settingsFfmpegBadgeEl.classList.add('is-warn');
+    const isWindows = defaultAppStatus.supported || navigator.userAgent.includes('Windows');
+    settingsFfmpegCmdEl.textContent = isWindows
+      ? 'winget install Gyan.FFmpeg'
+      : 'sudo apt install ffmpeg';
+    settingsFfmpegInstallRowEl.classList.remove('is-hidden');
+  } else {
+    settingsFfmpegBadgeEl.textContent = 'Kontrol ediliyor';
+    settingsFfmpegInstallRowEl.classList.add('is-hidden');
+  }
+}
+
+async function refreshSettingsState(): Promise<void> {
+  try {
+    defaultAppStatus = await getDefaultAppStatus();
+  } catch {
+    // Mevcut durumu koru.
+  }
+  syncDefaultAppUi();
+  try {
+    ffmpegAvailable = await checkFfmpegAvailable();
+  } catch {
+    ffmpegAvailable = false;
+  }
+  syncFfmpegUi();
 }
 
 async function handleRegisterDefaultApp(): Promise<void> {
   try {
     await registerDefaultApp();
-    defaultAppStatus = { ...defaultAppStatus, registered: true };
+    try {
+      defaultAppStatus = await getDefaultAppStatus();
+    } catch {
+      defaultAppStatus = { ...defaultAppStatus, registered: true, pathMatches: true };
+    }
     syncDefaultAppUi();
     showToast('Windows Varsayılan Uygulamalar açıldı — uzantıları buradan seçebilirsiniz');
   } catch (err) {
@@ -343,7 +493,11 @@ async function handleRegisterDefaultApp(): Promise<void> {
 async function handleUnregisterDefaultApp(): Promise<void> {
   try {
     await unregisterDefaultApp();
-    defaultAppStatus = { ...defaultAppStatus, registered: false };
+    try {
+      defaultAppStatus = await getDefaultAppStatus();
+    } catch {
+      defaultAppStatus = { ...defaultAppStatus, registered: false, pathMatches: false };
+    }
     syncDefaultAppUi();
     showToast('Varsayılan uygulama kaydı kaldırıldı');
   } catch (err) {
@@ -827,6 +981,7 @@ function buildMoreMenu(): MenuEntry[] {
       onSelect: () => {
         const next = !viewer.isWheelVolumeEnabled();
         viewer.setWheelVolumeEnabled(next);
+        syncDefaultAppUi();
         showToast(next ? 'Tekerlekle ses kontrolü açık' : 'Tekerlekle ses kontrolü kapalı');
       },
     },
@@ -835,11 +990,20 @@ function buildMoreMenu(): MenuEntry[] {
           {
             kind: 'item',
             id: 'more-default-app',
-            label: defaultAppStatus.registered
-              ? 'Varsayılan Uygulamaları Aç'
-              : 'Varsayılan Uygulama Yap',
-            icon: defaultAppStatus.registered ? ICONS.check : ICONS.sliders,
-            shortcut: defaultAppStatus.registered ? 'Kayıtlı' : undefined,
+            label: !defaultAppStatus.registered
+              ? 'Varsayılan Uygulama Yap'
+              : defaultAppStatus.pathMatches
+                ? 'Varsayılan Uygulamaları Aç'
+                : 'Varsayılan Konumunu Güncelle',
+            icon:
+              defaultAppStatus.registered && defaultAppStatus.pathMatches
+                ? ICONS.check
+                : ICONS.sliders,
+            shortcut: defaultAppStatus.registered
+              ? defaultAppStatus.pathMatches
+                ? 'Kayıtlı'
+                : 'Konum?'
+              : undefined,
             onSelect: () => void handleRegisterDefaultApp(),
           },
           ...(defaultAppStatus.registered
@@ -855,6 +1019,14 @@ function buildMoreMenu(): MenuEntry[] {
             : []),
         ] satisfies MenuEntry[])
       : []),
+    {
+      kind: 'item',
+      id: 'more-settings',
+      label: 'Ayarlar…',
+      icon: ICONS.settings,
+      shortcut: 'Ctrl+,',
+      onSelect: () => toggleSettings(true),
+    },
     {
       kind: 'item',
       id: 'more-shortcuts',
@@ -900,6 +1072,18 @@ function toggleShortcuts(force?: boolean): void {
   resetIdleTimer();
 }
 
+function toggleSettings(force?: boolean): void {
+  const show = force ?? settingsModalEl.classList.contains('is-hidden');
+  settingsModalEl.classList.toggle('is-hidden', !show);
+  settingsToggleBtn.classList.toggle('is-active', show);
+  if (show) {
+    syncDefaultAppUi();
+    syncFfmpegUi();
+    void refreshSettingsState();
+  }
+  resetIdleTimer();
+}
+
 async function toggleFullscreen(): Promise<void> {
   const fs = await appWindow.isFullscreen();
   await appWindow.setFullscreen(!fs);
@@ -935,6 +1119,7 @@ function bindEvents(): void {
   });
   document.querySelector('#stage-meta-badge')?.addEventListener('click', toggleInfo);
   infoToggleBtn.addEventListener('click', toggleInfo);
+  settingsToggleBtn.addEventListener('click', () => toggleSettings());
   moreMenuBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     if (floatingMenu.getOpen()) {
@@ -947,6 +1132,33 @@ function bindEvents(): void {
   document.querySelector('#shortcuts-close-btn')?.addEventListener('click', () => toggleShortcuts(false));
   shortcutsModalEl.addEventListener('click', (e) => {
     if (e.target === shortcutsModalEl) toggleShortcuts(false);
+  });
+
+  document.querySelector('#settings-close-btn')?.addEventListener('click', () => toggleSettings(false));
+  settingsModalEl.addEventListener('click', (e) => {
+    if (e.target === settingsModalEl) toggleSettings(false);
+  });
+  settingsDefaultRegisterBtn.addEventListener('click', () => void handleRegisterDefaultApp());
+  settingsDefaultUnregisterBtn.addEventListener('click', () => void handleUnregisterDefaultApp());
+  settingsWheelVolumeSwitch.addEventListener('click', () => {
+    const next = !viewer.isWheelVolumeEnabled();
+    viewer.setWheelVolumeEnabled(next);
+    syncDefaultAppUi();
+    showToast(next ? 'Tekerlekle ses kontrolü açık' : 'Tekerlekle ses kontrolü kapalı');
+  });
+  document.querySelector('#settings-ffmpeg-copy-btn')?.addEventListener('click', async () => {
+    const cmd = settingsFfmpegCmdEl.textContent?.trim();
+    if (!cmd) return;
+    try {
+      await navigator.clipboard.writeText(cmd);
+      showToast('Kurulum komutu panoya kopyalandı');
+    } catch {
+      showToast('Komut kopyalanamadı');
+    }
+  });
+  document.querySelector('#settings-shortcuts-btn')?.addEventListener('click', () => {
+    toggleSettings(false);
+    toggleShortcuts(true);
   });
 
   document.querySelector('#rename-close-btn')?.addEventListener('click', closeRenameModal);
@@ -1045,6 +1257,11 @@ function bindEvents(): void {
         return;
       }
 
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.code === 'Comma' || e.key === ',')) {
+      e.preventDefault();
+      toggleSettings();
+      return;
+    }
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyO') {
       e.preventDefault();
       void openFolderDialog();
@@ -1264,6 +1481,8 @@ function bindEvents(): void {
           floatingMenu.close();
         } else if (!renameModalEl.classList.contains('is-hidden')) {
           closeRenameModal();
+        } else if (!settingsModalEl.classList.contains('is-hidden')) {
+          toggleSettings(false);
         } else if (!shortcutsModalEl.classList.contains('is-hidden')) {
           toggleShortcuts(false);
         } else if (infoPanel.getOpen()) {
@@ -1303,7 +1522,7 @@ async function bootstrap(): Promise<void> {
   try {
     defaultAppStatus = await getDefaultAppStatus();
   } catch {
-    defaultAppStatus = { supported: false, registered: false };
+    defaultAppStatus = { supported: false, registered: false, pathMatches: false };
   }
   syncDefaultAppUi();
   await listen<string>('mercek://open-path', (event) => {

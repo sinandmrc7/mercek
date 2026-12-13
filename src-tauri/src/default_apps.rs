@@ -10,6 +10,15 @@ const EXTENSIONS: &[&str] = &[
 pub struct DefaultAppStatus {
     pub supported: bool,
     pub registered: bool,
+    pub path_matches: bool,
+}
+
+pub fn command_matches_exe(reg_output: &str, exe_path: &str) -> bool {
+    let trimmed = exe_path.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    reg_output.to_lowercase().contains(&trimmed.to_lowercase())
 }
 
 fn escape_reg_str(s: &str) -> String {
@@ -81,7 +90,7 @@ pub fn build_register_reg_script(exe_path: &str) -> String {
 
 #[cfg(windows)]
 mod win_impl {
-    use super::{build_register_reg_script, DefaultAppStatus, EXTENSIONS};
+    use super::{build_register_reg_script, command_matches_exe, DefaultAppStatus, EXTENSIONS};
     use crate::media::strip_verbatim_prefix;
     use std::fs;
     use std::os::windows::process::CommandExt;
@@ -99,6 +108,54 @@ mod win_impl {
             dw_item1: *const std::ffi::c_void,
             dw_item2: *const std::ffi::c_void,
         );
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn MultiByteToWideChar(
+            code_page: u32,
+            dw_flags: u32,
+            lp_multi_byte_str: *const u8,
+            cb_multi_byte: i32,
+            lp_wide_char_str: *mut u16,
+            cch_wide_char: i32,
+        ) -> i32;
+    }
+
+    fn decode_reg_output(bytes: &[u8]) -> String {
+        if let Ok(s) = std::str::from_utf8(bytes) {
+            return s.to_string();
+        }
+        // Fallback to Windows OEM/ANSI codepage when reg.exe outputs localized paths (e.g. Turkish `ı`).
+        for cp in [1u32, 0u32] {
+            let Ok(len_i32) = i32::try_from(bytes.len()) else {
+                continue;
+            };
+            if len_i32 == 0 {
+                return String::new();
+            }
+            let needed = unsafe {
+                MultiByteToWideChar(cp, 0, bytes.as_ptr(), len_i32, std::ptr::null_mut(), 0)
+            };
+            if needed > 0 {
+                let mut wide = vec![0u16; needed as usize];
+                let written = unsafe {
+                    MultiByteToWideChar(
+                        cp,
+                        0,
+                        bytes.as_ptr(),
+                        len_i32,
+                        wide.as_mut_ptr(),
+                        needed,
+                    )
+                };
+                if written > 0 {
+                    wide.truncate(written as usize);
+                    return String::from_utf16_lossy(&wide);
+                }
+            }
+        }
+        String::from_utf8_lossy(bytes).into_owned()
     }
 
     fn notify_shell_assoc_changed() {
@@ -120,7 +177,7 @@ mod win_impl {
         Command::new("reg.exe")
             .args(args)
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
+            .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -129,9 +186,31 @@ mod win_impl {
     pub fn get_status() -> DefaultAppStatus {
         let registered = reg_cmd(&["query", r"HKCU\Software\RegisteredApplications", "/v", "Mercek"])
             .is_ok_and(|o| o.status.success());
+
+        let path_matches = if registered {
+            let current_exe = std::env::current_exe()
+                .ok()
+                .map(|p| strip_verbatim_prefix(&p).to_string_lossy().into_owned())
+                .unwrap_or_default();
+            reg_cmd(&[
+                "query",
+                r"HKCU\Software\Classes\Mercek.Media\shell\open\command",
+                "/ve",
+            ])
+            .ok()
+            .filter(|o| o.status.success())
+            .is_some_and(|o| {
+                let out_str = decode_reg_output(&o.stdout);
+                command_matches_exe(&out_str, &current_exe)
+            })
+        } else {
+            false
+        };
+
         DefaultAppStatus {
             supported: true,
             registered,
+            path_matches,
         }
     }
 
@@ -213,6 +292,7 @@ pub fn get_status() -> DefaultAppStatus {
         DefaultAppStatus {
             supported: false,
             registered: false,
+            path_matches: false,
         }
     }
 }
@@ -241,7 +321,7 @@ pub fn unregister() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_register_reg_script, EXTENSIONS};
+    use super::{build_register_reg_script, command_matches_exe, EXTENSIONS};
 
     #[test]
     fn reg_script_escapes_exe_path_and_includes_all_extensions() {
@@ -253,5 +333,23 @@ mod tests {
             let entry = format!(r#""{}"="Mercek.Media""#, ext);
             assert!(script.contains(&entry), "missing extension {}", ext);
         }
+    }
+
+    #[test]
+    fn command_matches_exe_handles_case_and_unicode_paths() {
+        let sample = "\r\nHKEY_CURRENT_USER\\Software\\Classes\\Mercek.Media\\shell\\open\\command\r\n    (Default)    REG_SZ    \"F:\\Program Dosyaları\\Mercek\\mercek.exe\" \"%1\"\r\n";
+        assert!(command_matches_exe(
+            sample,
+            r"F:\Program Dosyaları\Mercek\mercek.exe"
+        ));
+        assert!(command_matches_exe(
+            sample,
+            r"f:\program dosyaları\mercek\MERCEK.EXE"
+        ));
+        assert!(!command_matches_exe(
+            sample,
+            r"C:\Users\sinan\AppData\Local\Mercek\mercek.exe"
+        ));
+        assert!(!command_matches_exe(sample, ""));
     }
 }

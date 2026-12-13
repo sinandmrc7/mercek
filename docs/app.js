@@ -55,7 +55,7 @@ const I18N = {
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Build from Source',
     winInstallDesc:
-      'Download the portable zip, extract it, and run mercek.exe — then click ⋯ → Varsayılan Uygulama Yap inside Mercek to register under HKCU and open Windows 11 Default Apps with zero scripts.',
+      'Download the Windows Setup installer and double-click to install cleanly into %LOCALAPPDATA%\\Mercek with automatic HKCU Default Apps registration + prompt — or manage everything inside Ayarlar (Ctrl+,) anytime.',
     winSmartScreenNote:
       'SmartScreen notice: Release binaries are not EV code-signed yet. Click More info → Run anyway on first launch, or build locally from source.',
     linuxInstallDesc:
@@ -157,7 +157,7 @@ const I18N = {
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Kaynaktan Derle',
     winInstallDesc:
-      'Taşınabilir zip arşivini açıp doğrudan mercek.exe dosyasını çalıştırın — ardından uygulama içinden ⋯ → Varsayılan Uygulama Yap ile ek betik gerekmeden Windows 11 Varsayılan Uygulamalar ekranını açın.',
+      'Windows Setup kurulum dosyasını indirip çift tıklayarak %LOCALAPPDATA%\\Mercek altına temizce kurun — kurulum HKCU Varsayılan Uygulamalar kaydını otomatik ekler. İstediğiniz zaman Ayarlar (Ctrl+,) içinden de yönetebilirsiniz.',
     winSmartScreenNote:
       'SmartScreen notu: Release ikili dosyaları henüz EV sertifikalı değildir. İlk açılışta Ek bilgi → Yine de çalıştır seçebilir veya kaynaktan derleyebilirsiniz.',
     linuxInstallDesc:
@@ -561,7 +561,9 @@ async function hydrateLatestRelease() {
     const badge = document.getElementById('release-version-badge');
     if (badge && tag) badge.textContent = tag;
 
-    const win = assets.find((a) => /windows-x64\.zip$/i.test(a.name));
+    const win =
+      assets.find((a) => /windows-x64-setup\.exe$/i.test(a.name)) ||
+      assets.find((a) => /windows-x64.*\.zip$/i.test(a.name));
     const appImage = assets.find((a) => /\.AppImage$/i.test(a.name));
     const deb = assets.find((a) => /\.deb$/i.test(a.name));
     const sums = assets.find((a) => a.name === 'SHA256SUMS.txt');

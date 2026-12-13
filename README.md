@@ -80,7 +80,8 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 - **Live FFmpeg progress & cancel:** Real-time progress bar inside the editor dock and top-center status pill with one-click **Cancel**, keeping the video canvas visible throughout.
 
 ### Quiet Achromatic Liquid Glass
-- **Adaptive floating controls:** Translucent surfaces respond to media luminance, keeping the stage clean while putting Zoom, Rotate, Crop, Copy, Save As, and **Delete (`Trash`)** one click away.
+- **Adaptive floating controls:** Translucent surfaces respond to media luminance, keeping the stage clean while putting Zoom, Rotate, Crop, Copy, Save As, **Delete (`Trash`)**, and **Settings (`Ctrl+,`)** one click away.
+- **In-app Settings (`Ctrl+,`):** Manage Windows Default Apps registration (with moved-folder detection), toggle mouse-wheel volume, and inspect FFmpeg availability with a one-click install command copy.
 - **Bottom-left media metadata badge:** Displays `FORMAT · WIDTH × HEIGHT · SIZE` at a glance and opens the full Info drawer (`I`) on click.
 
 ---
@@ -123,31 +124,29 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 | | `Ctrl+Shift+S` | Save As / Export |
 | | `Ctrl+Shift+C` | Copy full file path |
 | | `F2` / `Delete` | Rename file / Move to Recycle Bin |
+| | `Ctrl+,` | Open in-app Settings (Default Apps, Wheel Audio, FFmpeg) |
 | | `?` / `F1` / `Esc` | Shortcuts sheet / Close active overlay |
 
 ---
 
 ## Installation
 
-### 1. Windows 11 (Prebuilt Release)
-1. Download `Mercek-v0.2.1-windows-x64.zip` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page.
-2. Extract the archive and run `mercek.exe` directly.
-3. To open photos & videos with Mercek by default, click **"Windows Varsayılan Uygulama olarak ayarla"** on the welcome screen (or **`⋯` → Varsayılan Uygulama Yap** anytime) — it registers Mercek cleanly under per-user `HKCU` (no admin rights) and opens Windows 11 Default Apps directly so you pick the file types.
-4. *Optional desktop install script:* If you also want `mercek.exe` copied to `%LOCALAPPDATA%\Programs\Mercek\` with a Start Menu shortcut:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
-   ```
-   You can unregister anytime from the `⋯` menu (**Varsayılan Kaydını Kaldır**) or by running `Varsayilan_Kaldir.ps1`.
+### 1. Windows 11 (Installer & Portable)
+1. **Recommended Setup Installer:** Download `Mercek-v0.2.2-windows-x64-setup.exe` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page and run it.
+   - Installs cleanly into `%LOCALAPPDATA%\Mercek` (no admin rights required) with Start Menu & Desktop shortcuts and clean uninstallation.
+   - Automatically registers Mercek under `HKCU` and prompts to open Windows 11 Default Apps so you can associate image/video extensions immediately.
+2. **Portable ZIP (Optional):** Prefer zero installation? Download `Mercek-v0.2.2-windows-x64-portable.zip`, extract, and run `mercek.exe` directly.
+3. **In-app Settings (`Ctrl+,`):** Open the Settings gear icon anytime to register/update your moved executable path, unregister Windows Default Apps, toggle mouse-wheel video volume, or check FFmpeg status.
 
 ### 2. Linux x86_64 (Beta — AppImage & .deb)
 1. Download either the portable AppImage or Debian/Ubuntu package from [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest):
    ```bash
    # Portable AppImage (bundles GStreamer media plugins)
-   chmod +x Mercek-v0.2.1-linux-x86_64.AppImage
-   ./Mercek-v0.2.1-linux-x86_64.AppImage
+   chmod +x Mercek-v0.2.2-linux-x86_64.AppImage
+   ./Mercek-v0.2.2-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.deb with .desktop entry & MIME file associations)
-   sudo apt install ./Mercek-v0.2.1-linux-amd64.deb
+   sudo apt install ./Mercek-v0.2.2-linux-amd64.deb
    ```
 2. **Optional Linux tools for full parity:**
    - **FFmpeg** (video thumbnails, `ffprobe` metadata, trim/crop): `sudo apt install ffmpeg`

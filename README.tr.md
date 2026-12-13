@@ -80,7 +80,8 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 - **Canlı FFmpeg ilerleme ve iptal:** Video alanını karartmadan araç çubuğunda ve üst ortada gerçek zamanlı ilerleme yüzdesi ile tek tıkla **İptal**.
 
 ### Quiet Achromatic Liquid Glass
-- **Uyumlu yüzen denetimler:** Yarı saydam yüzeyler medyanın parlaklığına uyum sağlar; hem fotoğraf hem video alt çubuğunda Kopyala ve Farklı Kaydet yanında tek tık **Silme (Çöp Kutusu)** düğmesi sunar.
+- **Uyumlu yüzen denetimler:** Yarı saydam yüzeyler medyanın parlaklığına uyum sağlar; fotoğraf/video alt çubuğunda Kopyala, Farklı Kaydet, **Silme (Çöp Kutusu)** ve üst çubukta **Ayarlar (`Ctrl+,`)** tek tıkla elinizin altındadır.
+- **Uygulama içi Ayarlar (`Ctrl+,`):** Windows Varsayılan Uygulama kaydını yönetin (taşınan `.exe` konumunu otomatik algılar), tekerlekle ses kontrolünü açıp kapatın ve FFmpeg kurulum durumunu görün.
 - **Sol alt medya bilgi şeridi:** `BİÇİM · GENİŞLİK × YÜKSEKLİK · BOYUT` özetini köşede gösterir ve tıklandığında tam dosya bilgi çekmecesini (`I`) açar.
 
 ---
@@ -123,31 +124,29 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 | | `Ctrl+Shift+S` | Farklı Kaydet / Dışa Aktar |
 | | `Ctrl+Shift+C` | Tam dosya yolunu kopyala |
 | | `F2` / `Delete` | Yeniden adlandır / Geri Dönüşüm Kutusu'na gönder |
+| | `Ctrl+,` | Ayarlar penceresi (Varsayılan Uygulama, Tekerlek Sesi, FFmpeg) |
 | | `?` / `F1` / `Esc` | Kısayollar penceresi / Açık katmanı kapat |
 
 ---
 
 ## Kurulum
 
-### 1. Windows 11 (Hazır Sürüm)
-1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.1-windows-x64.zip` paketini indirin.
-2. Arşivi çıkarıp doğrudan `mercek.exe` dosyasını çalıştırın.
-3. Fotoğraf ve videoları varsayılan olarak Mercek'le açmak için karşılama ekranındaki **"Windows Varsayılan Uygulama olarak ayarla"** düğmesine (veya herhangi bir anda **`⋯` → Varsayılan Uygulama Yap** seçeneğine) tıklayın — yönetici izni olmadan kullanıcı düzeyinde (`HKCU`) kaydı yazar ve dosya türlerini seçmeniz için doğrudan Windows 11 Varsayılan Uygulamalar ekranını açar.
-4. *İsteğe bağlı sistem kurulumu:* Uygulamayı `%LOCALAPPDATA%\Programs\Mercek\` klasörüne kopyalayıp Başlat Menüsü kısayolu oluşturmak isterseniz şu betiği de çalıştırabilirsiniz:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Varsayilan_Yap.ps1
-   ```
-   Kaydı istediğiniz zaman `⋯` menüsünden (**Varsayılan Kaydını Kaldır**) veya `Varsayilan_Kaldir.ps1` ile temizleyebilirsiniz.
+### 1. Windows 11 (Kurulum Sihirbazı ve Taşınabilir Sürüm)
+1. **Önerilen Kurulum (Setup):** [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.2-windows-x64-setup.exe` dosyasını indirip çalıştırın.
+   - Yönetici izni gerektirmeden `%LOCALAPPDATA%\Mercek` altına kurulur; Başlat Menüsü, Masaüstü kısayolu ve temiz kaldırma desteği içerir.
+   - Kurulum bitiminde `HKCU` dosya ilişkilendirmesini otomatik yazar ve fotoğraf/video uzantılarını seçmeniz için doğrudan Windows 11 Varsayılan Uygulamalar ekranını açmayı teklif eder.
+2. **Taşınabilir ZIP (İsteğe bağlı):** Kurulumsuz kullanmak isterseniz `Mercek-v0.2.2-windows-x64-portable.zip` arşivini açıp `mercek.exe` dosyasını çalıştırabilirsiniz.
+3. **Uygulama İçi Ayarlar (`Ctrl+,`):** Sağ üst araç çubuğundaki dişli simgesiyle veya `Ctrl+,` ile **Ayarlar** penceresini açıp taşınan `.exe` yolunu güncelleyebilir, varsayılan kaydı kaldırabilir, tekerlekle ses kontrolünü açıp kapatabilir ve FFmpeg durumunu kontrol edebilirsiniz.
 
 ### 2. Linux x86_64 (Beta — AppImage ve .deb)
 1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından taşınabilir `.AppImage` ya da Debian/Ubuntu `.deb` paketini indirin:
    ```bash
    # Taşınabilir AppImage (GStreamer medya eklentilerini içinde taşır)
-   chmod +x Mercek-v0.2.1-linux-x86_64.AppImage
-   ./Mercek-v0.2.1-linux-x86_64.AppImage
+   chmod +x Mercek-v0.2.2-linux-x86_64.AppImage
+   ./Mercek-v0.2.2-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.desktop ve MIME dosya ilişkilendirmeleri dahil)
-   sudo apt install ./Mercek-v0.2.1-linux-amd64.deb
+   sudo apt install ./Mercek-v0.2.2-linux-amd64.deb
    ```
 2. **Tam özellik uyumu için isteğe bağlı Linux araçları:**
    - **FFmpeg** (video küçük resimleri, `ffprobe` bilgisi, kesme/kırpma): `sudo apt install ffmpeg`

@@ -97,10 +97,15 @@ export async function renameFile(path: string, newName: string): Promise<string>
 export interface DefaultAppStatus {
   supported: boolean;
   registered: boolean;
+  pathMatches: boolean;
 }
 
 export async function getDefaultAppStatus(): Promise<DefaultAppStatus> {
   return invoke<DefaultAppStatus>('get_default_app_status');
+}
+
+export async function checkFfmpegAvailable(): Promise<boolean> {
+  return invoke<boolean>('check_ffmpeg_available');
 }
 
 export async function registerDefaultApp(): Promise<string> {
