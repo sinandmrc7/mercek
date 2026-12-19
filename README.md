@@ -59,13 +59,15 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 
 ### Gallery & Navigation
 - **Unified folder scan** with natural numeric sorting (`img_2` before `img_10`), type filters (All / Photos / Videos), and instant grid search (`Ctrl+F`).
-- **Grid view (`G`) & bottom filmstrip (`T`)** with cached disk thumbnails (`%LOCALAPPDATA%\mercek\thumbs`).
-- **Slideshow (`S`)**, always-on-top pin, native fullscreen (`F11`), inline safe rename (`F2`), and Recycle Bin delete (`Delete`).
+- **Grid view (`G`) & bottom filmstrip (`T`)** with cached disk thumbnails (`%LOCALAPPDATA%\mercek\thumbs`), **live folder watch** (notifies when new files arrive), and **recent 5 folders** history.
+- **Session multi-select & batch actions:** Hover or `Ctrl`/`Shift`-click cards in Grid (`P` to pick in viewer, `Ctrl+A` to select all) to batch move, copy, trash, or open **2-Photo Compare (`K`)**.
+- **Slideshow (`S`)**, always-on-top pin, native fullscreen (`F11`), inline safe rename (`F2`), Recycle Bin delete (`Delete`), and **Undo Delete (`Ctrl+Z`)**.
 
 ### Photo Viewer & Optical Loupe
 - Smooth **zoom & pan**, quick fit-to-window (`F` / `0`) and 1:1 pixel inspection (`1`).
 - Non-destructive preview transforms: rotate `90°` (`R` / `Shift+R`) and flip horizontally/vertically (`H` / `V`) before saving.
-- **Optical Loupe (`Z` hold):** Inspect fine detail at `2.0×`–`6.0×` (scroll wheel adjusts magnification live) with crosshair precision.
+- **Optical Loupe (`Z` hold):** Inspect fine detail at `2.0×`–`6.0×` (scroll wheel adjusts magnification live) with precision crosshair ticks, live **`#HEX` pixel readout**, and left-click color copy.
+- **2-Photo Compare (`K`):** Side-by-side or split-curtain comparison with synced zoom & pan, swap (`X`), mode toggle (`Tab`/`Space`), and inline delete per pane.
 - **One-key clipboard copy (`Ctrl+C`)** for both photos and paused video frames.
 
 ### Video Player & Hover Frame Preview
@@ -76,13 +78,13 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 
 ### Built-in Crop & Trim Studio (`C`)
 - **Photo crop & export:** Interactive 8-handle 3×3 crop box with aspect presets (`Free`, `16:9`, `9:16`, `1:1`, `4:5`), baked rotation/flips, and `Ctrl+Shift+S` Save As.
-- **Video trimmer & spatial crop:** Dual-handle 10-frame filmstrip timeline with `I` / `O` in-out shortcuts, optional lossless `-c copy` stream cutting, or automatic `libx264` / `libvpx-vp9` encoding with even-pixel crop rounding.
+- **Video trimmer, spatial crop & mute:** Dual-handle 10-frame filmstrip timeline with `I` / `O` in-out shortcuts, optional **Remove Audio (`-an`)** toggle, lossless `-c copy` stream cutting, or automatic `libx264` / `libvpx-vp9` encoding with even-pixel crop rounding.
 - **Live FFmpeg progress & cancel:** Real-time progress bar inside the editor dock and top-center status pill with one-click **Cancel**, keeping the video canvas visible throughout.
 
 ### Quiet Achromatic Liquid Glass
 - **Adaptive floating controls:** Translucent surfaces respond to media luminance, keeping the stage clean while putting Zoom, Rotate, Crop, Copy, Save As, **Delete (`Trash`)**, and **Settings (`Ctrl+,`)** one click away.
-- **In-app Settings (`Ctrl+,`):** Manage Windows Default Apps registration (with moved-folder detection), toggle mouse-wheel volume, and inspect FFmpeg availability with a one-click install command copy.
-- **Bottom-left media metadata badge:** Displays `FORMAT · WIDTH × HEIGHT · SIZE` at a glance and opens the full Info drawer (`I`) on click.
+- **In-app Settings (`Ctrl+,`):** Manage Windows Default Apps registration (with moved-folder detection), switch **live TR/EN interface language** (`auto`/`tr`/`en`), toggle mouse-wheel volume, and inspect FFmpeg availability with a one-click install command copy.
+- **Bottom-left media metadata badge:** Displays `FORMAT · WIDTH × HEIGHT · SIZE` at a glance and opens the full Info drawer (`I`) with built-in zero-dependency **EXIF metadata** (JPEG/WebP camera, lens, ISO, shutter, aperture, date).
 
 ---
 
@@ -123,7 +125,8 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 | | `Ctrl+C` | Copy image or current video frame to clipboard |
 | | `Ctrl+Shift+S` | Save As / Export |
 | | `Ctrl+Shift+C` | Copy full file path |
-| | `F2` / `Delete` | Rename file / Move to Recycle Bin |
+| | `P` / `K` | Pick/unpick for session / 2-photo Compare |
+| | `F2` / `Delete` / `Ctrl+Z` | Rename / Move to Recycle Bin / Undo Delete |
 | | `Ctrl+,` | Open in-app Settings (Default Apps, Wheel Audio, FFmpeg) |
 | | `?` / `F1` / `Esc` | Shortcuts sheet / Close active overlay |
 
@@ -132,21 +135,21 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 ## Installation
 
 ### 1. Windows 11 (Installer & Portable)
-1. **Recommended Setup Installer:** Download `Mercek-v0.2.2-windows-x64-setup.exe` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page and run it.
+1. **Recommended Setup Installer:** Download `Mercek-v0.3.0-windows-x64-setup.exe` from the [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest) page and run it.
    - Installs cleanly into `%LOCALAPPDATA%\Mercek` (no admin rights required) with Start Menu & Desktop shortcuts and clean uninstallation.
    - Automatically registers Mercek under `HKCU` and prompts to open Windows 11 Default Apps so you can associate image/video extensions immediately.
-2. **Portable ZIP (Optional):** Prefer zero installation? Download `Mercek-v0.2.2-windows-x64-portable.zip`, extract, and run `mercek.exe` directly.
+2. **Portable ZIP (Optional):** Prefer zero installation? Download `Mercek-v0.3.0-windows-x64-portable.zip`, extract, and run `mercek.exe` directly.
 3. **In-app Settings (`Ctrl+,`):** Open the Settings gear icon anytime to register/update your moved executable path, unregister Windows Default Apps, toggle mouse-wheel video volume, or check FFmpeg status.
 
 ### 2. Linux x86_64 (Beta — AppImage & .deb)
 1. Download either the portable AppImage or Debian/Ubuntu package from [Latest Release](https://github.com/sinandmrc7/mercek/releases/latest):
    ```bash
    # Portable AppImage (bundles GStreamer media plugins)
-   chmod +x Mercek-v0.2.2-linux-x86_64.AppImage
-   ./Mercek-v0.2.2-linux-x86_64.AppImage
+   chmod +x Mercek-v0.3.0-linux-x86_64.AppImage
+   ./Mercek-v0.3.0-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.deb with .desktop entry & MIME file associations)
-   sudo apt install ./Mercek-v0.2.2-linux-amd64.deb
+   sudo apt install ./Mercek-v0.3.0-linux-amd64.deb
    ```
 2. **Optional Linux tools for full parity:**
    - **FFmpeg** (video thumbnails, `ffprobe` metadata, trim/crop): `sudo apt install ffmpeg`

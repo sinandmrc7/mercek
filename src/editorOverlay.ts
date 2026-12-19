@@ -1,4 +1,5 @@
 import { cancelExport, exportImage, exportVideo, getVideoStrip, pickSaveDestination } from './api';
+import { t } from './i18n';
 import { ICONS } from './icons';
 import { formatDuration } from './infoPanel';
 import type { CropRect, ExportProgress, MediaItem } from './types';
@@ -253,6 +254,7 @@ class CropBoxController {
       this.startX = e.clientX;
       this.startY = e.clientY;
       this.orig = { nx: this.nx, ny: this.ny, nw: this.nw, nh: this.nh };
+      this.boxEl.classList.add('is-dragging');
       this.boxEl.setPointerCapture(e.pointerId);
     });
 
@@ -308,6 +310,7 @@ class CropBoxController {
 
     const end = () => {
       this.dragMode = null;
+      this.boxEl.classList.remove('is-dragging');
     };
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
@@ -346,6 +349,7 @@ export class MediaEditor {
   private endSec = 0;
   private videoCropEnabled = false;
   private lossless = true;
+  private muteAudio = false;
   private dragTrim: 'start' | 'end' | 'seek' | null = null;
   private stripUrl = '';
   private timeUpdateHandler: (() => void) | null = null;
@@ -398,6 +402,7 @@ export class MediaEditor {
       this.endSec = this.duration;
       this.videoCropEnabled = false;
       this.lossless = true;
+      this.muteAudio = false;
       this.stripUrl = '';
       this.cropCtrl.hide();
       this.renderVideoDock();
@@ -449,8 +454,8 @@ export class MediaEditor {
 
   private renderImageDock(): void {
     const presets: Array<{ id: AspectPreset; label: string }> = [
-      { id: 'free', label: 'Serbest' },
-      { id: 'original', label: 'Orijinal' },
+      { id: 'free', label: t('editor.free') },
+      { id: 'original', label: t('editor.original') },
       { id: '1:1', label: '1:1' },
       { id: '16:9', label: '16:9' },
       { id: '9:16', label: '9:16' },
@@ -469,19 +474,19 @@ export class MediaEditor {
             .join('')}
         </div>
         <div class="edit-group">
-          <button type="button" class="ui-btn" id="ed-rot-l" title="Sola döndür">${ICONS.rotateLeft}</button>
-          <button type="button" class="ui-btn" id="ed-rot-r" title="Sağa döndür">${ICONS.rotateRight}</button>
-          <button type="button" class="ui-btn" id="ed-flip-h" title="Yatay çevir">${ICONS.flipH}</button>
-          <button type="button" class="ui-btn" id="ed-flip-v" title="Dikey çevir">${ICONS.flipV}</button>
-          <button type="button" class="ui-btn" id="ed-reset" title="Sıfırla">${ICONS.undo}</button>
+          <button type="button" class="ui-btn" id="ed-rot-l" title="${t('editor.rotLeft')}">${ICONS.rotateLeft}</button>
+          <button type="button" class="ui-btn" id="ed-rot-r" title="${t('editor.rotRight')}">${ICONS.rotateRight}</button>
+          <button type="button" class="ui-btn" id="ed-flip-h" title="${t('editor.flipH')}">${ICONS.flipH}</button>
+          <button type="button" class="ui-btn" id="ed-flip-v" title="${t('editor.flipV')}">${ICONS.flipV}</button>
+          <button type="button" class="ui-btn" id="ed-reset" title="${t('editor.reset')}">${ICONS.undo}</button>
         </div>
       </div>
       <div class="edit-row">
-        <div class="trim-meta-readout">Kırpma alanını sürükleyip boyutlandırın</div>
+        <div class="trim-meta-readout">${t('editor.cropHint')}</div>
         <div class="edit-group">
-          <button type="button" class="action-btn" id="ed-cancel">İptal</button>
-          <button type="button" class="action-btn" id="ed-save-as">Farklı Kaydet…</button>
-          <button type="button" class="action-btn primary" id="ed-save-copy">${ICONS.check}<span>Kopya Kaydet</span></button>
+          <button type="button" class="action-btn" id="ed-cancel">${t('editor.cancel')}</button>
+          <button type="button" class="action-btn" id="ed-save-as">${t('editor.saveAs')}</button>
+          <button type="button" class="action-btn primary" id="ed-save-copy">${ICONS.check}<span>${t('editor.saveCopy')}</span></button>
         </div>
       </div>
     `;
@@ -538,7 +543,7 @@ export class MediaEditor {
 
   private renderVideoDock(): void {
     const presets: Array<{ id: AspectPreset; label: string }> = [
-      { id: 'free', label: 'Serbest' },
+      { id: 'free', label: t('editor.free') },
       { id: '16:9', label: '16:9' },
       { id: '9:16', label: '9:16' },
       { id: '1:1', label: '1:1' },
@@ -552,18 +557,19 @@ export class MediaEditor {
         <div class="trim-dim-right" id="trim-dim-right"></div>
         <div class="trim-active-window" id="trim-active-window"></div>
         <div class="trim-playhead" id="trim-playhead"></div>
-        <div class="trim-handle" id="trim-handle-start" title="Başlangıç (I)"><div class="trim-handle-bar"></div></div>
-        <div class="trim-handle" id="trim-handle-end" title="Bitiş (O)"><div class="trim-handle-bar"></div></div>
+        <div class="trim-handle" id="trim-handle-start" title="${t('editor.trimStart')}"><div class="trim-handle-bar"></div></div>
+        <div class="trim-handle" id="trim-handle-end" title="${t('editor.trimEnd')}"><div class="trim-handle-bar"></div></div>
       </div>
 
       <div class="edit-row">
         <div class="edit-group">
-          <button type="button" class="ui-btn" id="vt-play" title="Önizlemeyi oynat/duraklat (Boşluk)">${ICONS.play}</button>
+          <button type="button" class="ui-btn" id="vt-play" title="${t('editor.previewPlayPause')}">${ICONS.play}</button>
           <span class="trim-meta-readout" id="vt-readout"></span>
         </div>
         <div class="edit-group">
-          <button type="button" class="aspect-pill" id="vt-toggle-crop">${ICONS.crop}<span>Kadraj Kırp</span></button>
-          <button type="button" class="aspect-pill is-active" id="vt-lossless" title="Yeniden kodlamadan anında kes">Kayıpsız Hızlı</button>
+          <button type="button" class="aspect-pill" id="vt-toggle-crop">${ICONS.crop}<span>${t('editor.cropFrame')}</span></button>
+          <button type="button" class="aspect-pill" id="vt-mute-audio" title="${t('editor.removeAudioTitle')}">${ICONS.volumeMute}<span>${t('editor.removeAudio')}</span></button>
+          <button type="button" class="aspect-pill is-active" id="vt-lossless" title="${t('editor.losslessTitle')}">${t('editor.losslessFast')}</button>
         </div>
       </div>
 
@@ -576,15 +582,15 @@ export class MediaEditor {
             )
             .join('')}
         </div>
-        <span class="trim-meta-readout">Kadraj kırpma açıkken yeniden kodlanır (H.264)</span>
+        <span class="trim-meta-readout">${t('editor.cropReencodeNote')}</span>
       </div>
 
       <div class="export-progress-row is-hidden" id="ed-progress-row">
         <div class="export-progress-head">
-          <span id="ed-progress-label">Hazırlanıyor…</span>
+          <span id="ed-progress-label">${t('editor.preparing')}</span>
           <div style="display: flex; align-items: center; gap: 10px;">
             <span id="ed-progress-pct">%0</span>
-            <button type="button" class="aspect-pill" id="ed-abort-btn">İptal</button>
+            <button type="button" class="aspect-pill" id="ed-abort-btn">${t('editor.abort')}</button>
           </div>
         </div>
         <div class="export-progress-track">
@@ -593,11 +599,11 @@ export class MediaEditor {
       </div>
 
       <div class="edit-row" id="vt-actions-row">
-        <div class="trim-meta-readout">Başlangıç: <kbd>I</kbd> · Bitiş: <kbd>O</kbd></div>
+        <div class="trim-meta-readout">${t('editor.inOutHint')}</div>
         <div class="edit-group">
-          <button type="button" class="action-btn" id="vt-cancel">İptal</button>
-          <button type="button" class="action-btn" id="vt-save-as">Farklı Kaydet…</button>
-          <button type="button" class="action-btn primary" id="vt-save-copy">${ICONS.check}<span>Kopya Kaydet</span></button>
+          <button type="button" class="action-btn" id="vt-cancel">${t('editor.cancel')}</button>
+          <button type="button" class="action-btn" id="vt-save-as">${t('editor.saveAs')}</button>
+          <button type="button" class="action-btn primary" id="vt-save-copy">${ICONS.check}<span>${t('editor.saveCopy')}</span></button>
         </div>
       </div>
     `;
@@ -607,6 +613,7 @@ export class MediaEditor {
     const hStart = this.dockEl.querySelector('#trim-handle-start') as HTMLElement;
     const hEnd = this.dockEl.querySelector('#trim-handle-end') as HTMLElement;
     const toggleCropBtn = this.dockEl.querySelector('#vt-toggle-crop') as HTMLButtonElement;
+    const muteAudioBtn = this.dockEl.querySelector('#vt-mute-audio') as HTMLButtonElement;
     const losslessBtn = this.dockEl.querySelector('#vt-lossless') as HTMLButtonElement;
     const cropRow = this.dockEl.querySelector('#vt-crop-presets-row') as HTMLElement;
 
@@ -682,9 +689,14 @@ export class MediaEditor {
       }
     });
 
+    muteAudioBtn.addEventListener('click', () => {
+      this.muteAudio = !this.muteAudio;
+      muteAudioBtn.classList.toggle('is-active', this.muteAudio);
+    });
+
     losslessBtn.addEventListener('click', () => {
       if (this.videoCropEnabled) {
-        this.host.onToast('Kadraj kırpma açıkken kayıpsız kesim kullanılamaz');
+        this.host.onToast(t('editor.losslessCropBlocked'));
         return;
       }
       this.lossless = !this.lossless;
@@ -782,7 +794,7 @@ export class MediaEditor {
     if (hEnd) hEnd.style.left = `${endPct}%`;
     if (readout) {
       const span = Math.max(0, this.endSec - this.startSec);
-      readout.textContent = `${formatTrimSec(this.startSec)} → ${formatTrimSec(this.endSec)} (${span.toFixed(1)} sn)`;
+      readout.textContent = `${formatTrimSec(this.startSec)} → ${formatTrimSec(this.endSec)} (${span.toFixed(1)} ${t('editor.secUnit')})`;
     }
   }
 
@@ -825,7 +837,7 @@ export class MediaEditor {
     const crop = this.cropCtrl.getPixelCrop();
 
     this.setBusy(true);
-    this.host.onToast('Görsel işleniyor…');
+    this.host.onToast(t('editor.processingImage'));
     try {
       const saved = await exportImage({
         sourcePath: item.path,
@@ -837,7 +849,7 @@ export class MediaEditor {
       });
       this.close();
       await this.host.onExportDone(saved, true);
-      this.host.onToast(`Kaydedildi: ${splitPathParts(saved).stem}.${splitPathParts(saved).ext}`);
+      this.host.onToast(t('editor.saved', { name: `${splitPathParts(saved).stem}.${splitPathParts(saved).ext}` }));
     } catch (err) {
       this.setBusy(false);
       this.host.onToast(err instanceof Error ? err.message : String(err));
@@ -869,7 +881,7 @@ export class MediaEditor {
     const fillEl = this.dockEl.querySelector('#ed-progress-fill') as HTMLElement | null;
     if (labelEl) {
       labelEl.textContent =
-        crop || !this.lossless ? 'Video işleniyor…' : 'Video kayıpsız kesiliyor…';
+        crop || !this.lossless ? t('editor.processingVideo') : t('editor.trimmingLossless');
     }
     if (pctEl) pctEl.textContent = '%0';
     if (fillEl) fillEl.style.width = '0%';
@@ -890,10 +902,11 @@ export class MediaEditor {
         endSecs: trimmed ? this.endSec : null,
         crop,
         lossless: this.lossless && !crop,
+        muteAudio: this.muteAudio,
       });
       this.close();
       await this.host.onExportDone(saved, true);
-      this.host.onToast(`Kaydedildi: ${splitPathParts(saved).stem}.${splitPathParts(saved).ext}`);
+      this.host.onToast(t('editor.saved', { name: `${splitPathParts(saved).stem}.${splitPathParts(saved).ext}` }));
     } catch (err) {
       this.setBusy(false);
       this.host.onToast(err instanceof Error ? err.message : String(err));

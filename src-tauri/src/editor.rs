@@ -105,6 +105,8 @@ pub struct VideoEditRequest {
     pub end_secs: Option<f64>,
     pub crop: Option<CropRect>,
     pub lossless: bool,
+    #[serde(default)]
+    pub mute_audio: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -464,7 +466,7 @@ pub async fn export_edited_video(
         _ => None,
     };
 
-    if start.is_none() && end.is_none() && req.crop.is_none() && src_ext == dst_ext {
+    if start.is_none() && end.is_none() && req.crop.is_none() && !req.mute_audio && src_ext == dst_ext {
         if !same_path_ci(&src, &dst) {
             tokio::fs::copy(&src, &dst)
                 .await
@@ -554,9 +556,12 @@ pub async fn export_edited_video(
             }
             copy_args.push("-i".to_string());
             copy_args.push(src_str.clone());
+            if req.mute_audio {
+                copy_args.extend(["-c:v".to_string(), "copy".to_string(), "-an".to_string()]);
+            } else {
+                copy_args.extend(["-c".to_string(), "copy".to_string()]);
+            }
             copy_args.extend([
-                "-c".to_string(),
-                "copy".to_string(),
                 "-avoid_negative_ts".to_string(),
                 "make_zero".to_string(),
             ]);
@@ -603,9 +608,12 @@ pub async fn export_edited_video(
                     "28".to_string(),
                     "-b:v".to_string(),
                     "0".to_string(),
-                    "-c:a".to_string(),
-                    "libopus".to_string(),
                 ]);
+                if req.mute_audio {
+                    enc_args.push("-an".to_string());
+                } else {
+                    enc_args.extend(["-c:a".to_string(), "libopus".to_string()]);
+                }
             } else {
                 enc_args.extend([
                     "-c:v".to_string(),
@@ -616,11 +624,17 @@ pub async fn export_edited_video(
                     "fast".to_string(),
                     "-pix_fmt".to_string(),
                     "yuv420p".to_string(),
-                    "-c:a".to_string(),
-                    "aac".to_string(),
-                    "-b:a".to_string(),
-                    "192k".to_string(),
                 ]);
+                if req.mute_audio {
+                    enc_args.push("-an".to_string());
+                } else {
+                    enc_args.extend([
+                        "-c:a".to_string(),
+                        "aac".to_string(),
+                        "-b:a".to_string(),
+                        "192k".to_string(),
+                    ]);
+                }
                 if matches!(dst_ext.as_str(), "mp4" | "mov" | "m4v") {
                     enc_args.extend(["-movflags".to_string(), "+faststart".to_string()]);
                 }
@@ -863,6 +877,7 @@ mod tests {
                         height: 121,
                     }),
                     lossless: false,
+                    mute_audio: false,
                 },
                 &roots,
                 None,
@@ -875,6 +890,81 @@ mod tests {
             assert_eq!(meta.height, Some(120));
             let dur = meta.duration_secs.unwrap();
             assert!(dur >= 1.2 && dur <= 1.8, "Unexpected duration: {}", dur);
+
+            let _ = fs::remove_dir_all(&dir);
+        });
+    }
+
+    #[test]
+    fn video_export_mute_audio_strips_audio_stream() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let dir = std::env::temp_dir().join("mercek_test_vid_mute");
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+
+            let src = dir.join("clip_audio.mp4");
+            let gen_args = vec![
+                "-y".to_string(),
+                "-f".to_string(),
+                "lavfi".to_string(),
+                "-i".to_string(),
+                "testsrc=duration=1.2:size=160x120:rate=24".to_string(),
+                "-f".to_string(),
+                "lavfi".to_string(),
+                "-i".to_string(),
+                "sine=frequency=440:duration=1.2".to_string(),
+                "-c:v".to_string(),
+                "libx264".to_string(),
+                "-c:a".to_string(),
+                "aac".to_string(),
+                "-shortest".to_string(),
+                src.to_string_lossy().into_owned(),
+            ];
+            if run_ffmpeg_cmd(&gen_args).await.is_err() {
+                let _ = fs::remove_dir_all(&dir);
+                return;
+            }
+
+            let roots = AllowedRoots::new();
+            roots.authorize_dir(&dir).unwrap();
+
+            let out_mp4 = dir.join("clip_muted.mp4");
+            let res = export_edited_video(
+                VideoEditRequest {
+                    source_path: src.to_string_lossy().into_owned(),
+                    output_path: out_mp4.to_string_lossy().into_owned(),
+                    start_secs: None,
+                    end_secs: None,
+                    crop: None,
+                    lossless: true,
+                    mute_audio: true,
+                },
+                &roots,
+                None,
+            )
+            .await
+            .unwrap();
+
+            let mut probe = tokio::process::Command::new("ffprobe");
+            probe.args([
+                "-v",
+                "error",
+                "-select_streams",
+                "a",
+                "-show_entries",
+                "stream=codec_type",
+                "-of",
+                "csv=p=0",
+                &res,
+            ]);
+            #[cfg(windows)]
+            probe.creation_flags(CREATE_NO_WINDOW);
+            let out = probe.output().await.unwrap();
+            assert!(
+                String::from_utf8_lossy(&out.stdout).trim().is_empty(),
+                "Expected no audio stream after mute_audio export"
+            );
 
             let _ = fs::remove_dir_all(&dir);
         });

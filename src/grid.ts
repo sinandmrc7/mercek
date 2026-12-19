@@ -1,4 +1,5 @@
 import { probeVideoDurations, thumbUrl } from './api';
+import { t } from './i18n';
 import { ICONS } from './icons';
 import { escapeHtml, formatDuration } from './infoPanel';
 import type { FilterMode, MediaItem, SortMode } from './types';
@@ -7,14 +8,26 @@ export interface GridCallbacks {
   onSelect: (indexInAll: number) => void;
   onSortChange: (sort: SortMode) => void;
   onContextMenu: (indexInAll: number, x: number, y: number) => void;
+  onToggleSelect: (path: string, rangeFromPath?: string | null) => void;
+  onClearSelection: () => void;
+  onBatchTrash: () => void;
+  onBatchMove: () => void;
+  onBatchCopy: () => void;
+  onCompareSelected: () => void;
 }
 
-const SORT_LABELS: Record<SortMode, string> = {
-  name: 'Ada göre',
-  date_desc: 'En yeni',
-  date_asc: 'En eski',
-  size_desc: 'Boyuta göre',
-};
+function getSortLabel(sort: SortMode): string {
+  switch (sort) {
+    case 'date_desc':
+      return t('grid.sort.date_desc');
+    case 'date_asc':
+      return t('grid.sort.date_asc');
+    case 'size_desc':
+      return t('grid.sort.size_desc');
+    default:
+      return t('grid.sort.name');
+  }
+}
 
 export class GridView {
   private gridEl: HTMLElement;
@@ -25,9 +38,19 @@ export class GridView {
   private sortPopover: HTMLElement;
   private sortOptions: NodeListOf<HTMLButtonElement>;
   private countEl: HTMLElement;
+  private selectionBarEl: HTMLElement;
+  private selCountEl: HTMLElement;
+  private selCompareBtn: HTMLButtonElement;
+  private selMoveBtn: HTMLButtonElement;
+  private selCopyBtn: HTMLButtonElement;
+  private selTrashBtn: HTMLButtonElement;
+  private selClearBtn: HTMLButtonElement;
 
   private allItems: MediaItem[] = [];
   private activePath: string | null = null;
+  private selectedPaths = new Set<string>();
+  private visiblePaths: string[] = [];
+  private lastAnchorPath: string | null = null;
   private filter: FilterMode = 'all';
   private searchQuery = '';
   private currentSort: SortMode = 'name';
@@ -46,6 +69,36 @@ export class GridView {
     this.sortPopover = root.querySelector('#grid-sort-popover') as HTMLElement;
     this.sortOptions = root.querySelectorAll<HTMLButtonElement>('.sort-option');
     this.countEl = root.querySelector('#grid-count') as HTMLElement;
+
+    const panelInner = root.querySelector('.grid-panel-inner') as HTMLElement;
+    this.selectionBarEl = document.createElement('div');
+    this.selectionBarEl.id = 'grid-selection-bar';
+    this.selectionBarEl.className = 'grid-selection-bar glass-menu is-hidden';
+    this.selectionBarEl.innerHTML = `
+      <span class="grid-sel-count" id="grid-sel-count"></span>
+      <span class="hairline-div"></span>
+      <button type="button" class="action-btn primary is-hidden" id="grid-sel-compare">${ICONS.compareSide}<span></span></button>
+      <button type="button" class="action-btn" id="grid-sel-move">${ICONS.folderMove}<span></span></button>
+      <button type="button" class="action-btn" id="grid-sel-copy">${ICONS.filesCopy}<span></span></button>
+      <button type="button" class="action-btn danger" id="grid-sel-trash">${ICONS.trash}<span></span></button>
+      <span class="hairline-div"></span>
+      <button type="button" class="ui-btn" id="grid-sel-clear">${ICONS.close}</button>
+    `;
+    panelInner.appendChild(this.selectionBarEl);
+
+    this.selCountEl = this.selectionBarEl.querySelector('#grid-sel-count') as HTMLElement;
+    this.selCompareBtn = this.selectionBarEl.querySelector('#grid-sel-compare') as HTMLButtonElement;
+    this.selMoveBtn = this.selectionBarEl.querySelector('#grid-sel-move') as HTMLButtonElement;
+    this.selCopyBtn = this.selectionBarEl.querySelector('#grid-sel-copy') as HTMLButtonElement;
+    this.selTrashBtn = this.selectionBarEl.querySelector('#grid-sel-trash') as HTMLButtonElement;
+    this.selClearBtn = this.selectionBarEl.querySelector('#grid-sel-clear') as HTMLButtonElement;
+
+    this.selCompareBtn.addEventListener('click', () => this.cb.onCompareSelected());
+    this.selMoveBtn.addEventListener('click', () => this.cb.onBatchMove());
+    this.selCopyBtn.addEventListener('click', () => this.cb.onBatchCopy());
+    this.selTrashBtn.addEventListener('click', () => this.cb.onBatchTrash());
+    this.selClearBtn.addEventListener('click', () => this.cb.onClearSelection());
+    this.syncSelectionBarLabels();
 
     this.filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -109,13 +162,74 @@ export class GridView {
     }
   }
 
+  public getVisiblePaths(): string[] {
+    return [...this.visiblePaths];
+  }
+
+  public setSelection(paths: Set<string>): void {
+    this.selectedPaths = new Set(paths);
+    if (this.selectedPaths.size === 0) {
+      this.lastAnchorPath = null;
+    }
+    this.gridEl.classList.toggle('has-selection', this.selectedPaths.size > 0);
+    for (const [p, card] of this.cardByPath.entries()) {
+      const sel = this.selectedPaths.has(p);
+      card.classList.toggle('is-selected', sel);
+      const dot = card.querySelector('.grid-select-dot');
+      if (dot) dot.setAttribute('aria-checked', sel ? 'true' : 'false');
+    }
+    this.syncSelectionBar();
+  }
+
   public closeSortMenu(): void {
     this.sortPopover.classList.add('is-hidden');
     this.sortTrigger.setAttribute('aria-expanded', 'false');
   }
 
+  public applyLanguage(): void {
+    this.filterBtns.forEach((btn) => {
+      const f = (btn.dataset.filter as FilterMode) || 'all';
+      btn.textContent = t(f === 'image' ? 'grid.image' : f === 'video' ? 'grid.video' : 'grid.all');
+    });
+    this.searchInput.placeholder = t('grid.searchPlaceholder');
+    this.searchInput.setAttribute('aria-label', t('grid.searchAria'));
+    this.sortOptions.forEach((opt) => {
+      const s = (opt.dataset.sort as SortMode) || 'name';
+      opt.textContent = getSortLabel(s);
+    });
+    this.syncSelectionBarLabels();
+    this.syncSortUi();
+    this.render();
+  }
+
+  private syncSelectionBarLabels(): void {
+    const cmpSpan = this.selCompareBtn.querySelector('span');
+    if (cmpSpan) cmpSpan.textContent = t('select.compare');
+    const moveSpan = this.selMoveBtn.querySelector('span');
+    if (moveSpan) moveSpan.textContent = t('select.move');
+    const copySpan = this.selCopyBtn.querySelector('span');
+    if (copySpan) copySpan.textContent = t('select.copy');
+    const trashSpan = this.selTrashBtn.querySelector('span');
+    if (trashSpan) trashSpan.textContent = t('select.trash');
+    this.selClearBtn.title = t('select.clear');
+  }
+
+  private syncSelectionBar(): void {
+    const count = this.selectedPaths.size;
+    this.selectionBarEl.classList.toggle('is-hidden', count === 0);
+    if (count === 0) return;
+    this.selCountEl.textContent = t('select.count', { count });
+
+    let canCompare = false;
+    if (count === 2) {
+      const chosen = this.allItems.filter((it) => this.selectedPaths.has(it.path));
+      canCompare = chosen.length === 2 && chosen.every((it) => it.kind === 'image');
+    }
+    this.selCompareBtn.classList.toggle('is-hidden', !canCompare);
+  }
+
   private syncSortUi(): void {
-    this.sortLabelEl.textContent = SORT_LABELS[this.currentSort];
+    this.sortLabelEl.textContent = getSortLabel(this.currentSort);
     this.sortOptions.forEach((opt) => {
       opt.classList.toggle('is-active', opt.dataset.sort === this.currentSort);
     });
@@ -131,11 +245,13 @@ export class GridView {
         return true;
       });
 
-    this.countEl.textContent = `${filtered.length} öğe`;
+    this.visiblePaths = filtered.map(({ item }) => item.path);
+    this.countEl.textContent = t('grid.count', { count: filtered.length });
+    this.gridEl.classList.toggle('has-selection', this.selectedPaths.size > 0);
+    this.syncSelectionBar();
 
     if (filtered.length === 0) {
-      this.gridEl.innerHTML =
-        '<div style="color: var(--text-muted); padding: 24px;">Eşleşen dosya yok.</div>';
+      this.gridEl.innerHTML = `<div style="color: var(--text-muted); padding: 24px;">${t('grid.empty')}</div>`;
       return;
     }
 
@@ -150,22 +266,52 @@ export class GridView {
       if (item.path === this.activePath) {
         btn.classList.add('is-active');
       }
+      const isSelected = this.selectedPaths.has(item.path);
+      if (isSelected) {
+        btn.classList.add('is-selected');
+      }
       btn.title = item.name;
 
       let badgeHtml = '';
       if (item.kind === 'video') {
         const dur = this.durations.get(item.path);
-        const label = dur != null ? formatDuration(dur) : 'Video';
+        const label = dur != null ? formatDuration(dur) : t('info.kindVideo');
         badgeHtml = `<span class="grid-badge" data-badge>${ICONS.playMini}<span>${label}</span></span>`;
       }
 
       btn.innerHTML = `
         <img src="${thumbUrl(item.path)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" />
+        <span class="grid-select-dot" role="checkbox" aria-checked="${isSelected ? 'true' : 'false'}" tabindex="-1" title="${escapeHtml(t('select.pickTitle'))}">${ICONS.check}</span>
         ${badgeHtml}
         <div class="grid-caption-overlay">${escapeHtml(item.name)}</div>
       `;
 
-      btn.addEventListener('click', () => this.cb.onSelect(idx));
+      const dot = btn.querySelector('.grid-select-dot') as HTMLElement;
+      dot.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const me = e as MouseEvent;
+        if (me.shiftKey && this.lastAnchorPath) {
+          this.cb.onToggleSelect(item.path, this.lastAnchorPath);
+        } else {
+          this.lastAnchorPath = item.path;
+          this.cb.onToggleSelect(item.path, null);
+        }
+      });
+
+      btn.addEventListener('click', (e) => {
+        const me = e as MouseEvent;
+        if (me.shiftKey && this.lastAnchorPath) {
+          me.preventDefault();
+          this.cb.onToggleSelect(item.path, this.lastAnchorPath);
+        } else if (me.ctrlKey || me.metaKey) {
+          me.preventDefault();
+          this.lastAnchorPath = item.path;
+          this.cb.onToggleSelect(item.path, null);
+        } else {
+          this.cb.onSelect(idx);
+        }
+      });
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         this.cb.onContextMenu(idx, e.clientX, e.clientY);

@@ -59,13 +59,15 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 ### Galeri ve Gezinti
 - **Birleşik klasör taraması:** Doğal sayısal sıralama (`img_2`, `img_10`'dan önce), tür filtreleri (Tümü / Fotoğraflar / Videolar) ve ızgarada anlık arama (`Ctrl+F`).
-- **Izgara görünümü (`G`) ve alt şerit (`T`):** `%LOCALAPPDATA%\mercek\thumbs` disk önbelleğiyle hızlı küçük resimler.
-- **Slayt gösterisi (`S`)**, pencereyi üstte tutma iğnesi, tam ekran (`F11`), güvenli yeniden adlandırma (`F2`) ve Geri Dönüşüm Kutusu'na gönderme (`Delete`).
+- **Izgara görünümü (`G`) ve alt şerit (`T`):** `%LOCALAPPDATA%\mercek\thumbs` disk önbelleğiyle hızlı küçük resimler, **canlı klasör izleme** (yeni dosya geldiğinde bildirim) ve **son 5 klasör** geçmişi.
+- **Oturum çoklu seçim ve toplu işlem:** Izgarada kartları hover/`Ctrl`/`Shift` ile seçin (görüntüleyicide `P`, tümü `Ctrl+A`); toplu taşıma, kopyalama, çöp kutusu veya **2 Fotoğraf Karşılaştırma (`K`)** başlatın.
+- **Slayt gösterisi (`S`)**, pencereyi üstte tutma iğnesi, tam ekran (`F11`), güvenli yeniden adlandırma (`F2`), Geri Dönüşüm Kutusu'na gönderme (`Delete`) ve **Silmeyi Geri Al (`Ctrl+Z`)**.
 
 ### Fotoğraf Görüntüleyici ve Optik Büyüteç
 - Akıcı **yakınlaştırma ve kaydırma**, tek tuşla pencereye sığdırma (`F` / `0`) ve `%100` gerçek boyut (`1`).
 - Önizlemede `90°` döndürme (`R` / `Shift+R`) ve yatay/dikey çevirme (`H` / `V`).
-- **Mercek Büyüteç (`Z` basılı tut):** Fare tekerleğiyle `2.0×`–`6.0×` arasında ayarlanabilen artı göstergeli optik yakın inceleme.
+- **Mercek Büyüteç (`Z` basılı tut):** Fare tekerleğiyle `2.0×`–`6.0×` arasında ayarlanabilen nişangahlı optik inceleme, merkez piksel **`#HEX` renk okuma** ve sol tıkla kopyalama.
+- **2 Fotoğraf Karşılaştırma (`K`):** Eşzamanlı zoom/pan destekli yan yana veya perde (split) karşılaştırma, takas (`X`), mod değiştirme (`Tab`/`Boşluk`) ve bölme içi silme.
 - **Tek tuşla panoya kopyalama (`Ctrl+C`):** Hem fotoğraflar hem duraklatılmış video kareleri için çalışır.
 
 ### Video Oynatıcı ve Hareketli Kare Önizleme
@@ -76,13 +78,13 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 ### Dahili Kırpma ve Video Kesme Stüdyosu (`C`)
 - **Fotoğraf kırpma ve aktarım:** 8 tutamaçlı 3×3 kadraj kutusu, oran ön ayarları (`Serbest`, `16:9`, `9:16`, `1:1`, `4:5`), döndürme/çevirme işlemlerini diske işleyerek `Ctrl+Shift+S` ile Farklı Kaydet.
-- **Video kesme ve kadraj kırpma:** `I` / `O` tuşlarıyla başlangıç-bitiş işaretlemeli 10 karelik zaman şeridi, kadrajsız kesimlerde kayıpsız `-c copy` modu veya otomatik çift piksel hizalamalı `libx264` / `libvpx-vp9` kodlama.
+- **Video kesme, kadraj kırpma ve ses kaldırma:** `I` / `O` tuşlarıyla başlangıç-bitiş işaretlemeli 10 karelik zaman şeridi, **Sesi Kaldır (`-an`)** seçeneği, kadrajsız kesimlerde kayıpsız `-c copy` modu veya otomatik çift piksel hizalamalı `libx264` / `libvpx-vp9` kodlama.
 - **Canlı FFmpeg ilerleme ve iptal:** Video alanını karartmadan araç çubuğunda ve üst ortada gerçek zamanlı ilerleme yüzdesi ile tek tıkla **İptal**.
 
 ### Quiet Achromatic Liquid Glass
 - **Uyumlu yüzen denetimler:** Yarı saydam yüzeyler medyanın parlaklığına uyum sağlar; fotoğraf/video alt çubuğunda Kopyala, Farklı Kaydet, **Silme (Çöp Kutusu)** ve üst çubukta **Ayarlar (`Ctrl+,`)** tek tıkla elinizin altındadır.
-- **Uygulama içi Ayarlar (`Ctrl+,`):** Windows Varsayılan Uygulama kaydını yönetin (taşınan `.exe` konumunu otomatik algılar), tekerlekle ses kontrolünü açıp kapatın ve FFmpeg kurulum durumunu görün.
-- **Sol alt medya bilgi şeridi:** `BİÇİM · GENİŞLİK × YÜKSEKLİK · BOYUT` özetini köşede gösterir ve tıklandığında tam dosya bilgi çekmecesini (`I`) açar.
+- **Uygulama içi Ayarlar (`Ctrl+,`):** Windows Varsayılan Uygulama kaydını yönetin (taşınan `.exe` konumunu otomatik algılar), **canlı TR/EN arayüz dilini** (`auto`/`tr`/`en`) değiştirin, tekerlekle ses kontrolünü açıp kapatın ve FFmpeg kurulum durumunu görün.
+- **Sol alt medya bilgi şeridi:** `BİÇİM · GENİŞLİK × YÜKSEKLİK · BOYUT` özetini köşede gösterir ve tıklandığında dahili **EXIF bilgili** (JPEG/WebP kamera, lens, ISO, enstantane, diyafram, tarih) dosya bilgi çekmecesini (`I`) açar.
 
 ---
 
@@ -123,7 +125,8 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 | | `Ctrl+C` | Fotoğrafı veya video karesini panoya kopyala |
 | | `Ctrl+Shift+S` | Farklı Kaydet / Dışa Aktar |
 | | `Ctrl+Shift+C` | Tam dosya yolunu kopyala |
-| | `F2` / `Delete` | Yeniden adlandır / Geri Dönüşüm Kutusu'na gönder |
+| | `P` / `K` | Seçime ekle-çıkar / 2 fotoğraf Karşılaştır |
+| | `F2` / `Delete` / `Ctrl+Z` | Yeniden adlandır / Çöp Kutusu / Silmeyi Geri Al |
 | | `Ctrl+,` | Ayarlar penceresi (Varsayılan Uygulama, Tekerlek Sesi, FFmpeg) |
 | | `?` / `F1` / `Esc` | Kısayollar penceresi / Açık katmanı kapat |
 
@@ -132,21 +135,21 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 ## Kurulum
 
 ### 1. Windows 11 (Kurulum Sihirbazı ve Taşınabilir Sürüm)
-1. **Önerilen Kurulum (Setup):** [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.2.2-windows-x64-setup.exe` dosyasını indirip çalıştırın.
+1. **Önerilen Kurulum (Setup):** [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından `Mercek-v0.3.0-windows-x64-setup.exe` dosyasını indirip çalıştırın.
    - Yönetici izni gerektirmeden `%LOCALAPPDATA%\Mercek` altına kurulur; Başlat Menüsü, Masaüstü kısayolu ve temiz kaldırma desteği içerir.
    - Kurulum bitiminde `HKCU` dosya ilişkilendirmesini otomatik yazar ve fotoğraf/video uzantılarını seçmeniz için doğrudan Windows 11 Varsayılan Uygulamalar ekranını açmayı teklif eder.
-2. **Taşınabilir ZIP (İsteğe bağlı):** Kurulumsuz kullanmak isterseniz `Mercek-v0.2.2-windows-x64-portable.zip` arşivini açıp `mercek.exe` dosyasını çalıştırabilirsiniz.
+2. **Taşınabilir ZIP (İsteğe bağlı):** Kurulumsuz kullanmak isterseniz `Mercek-v0.3.0-windows-x64-portable.zip` arşivini açıp `mercek.exe` dosyasını çalıştırabilirsiniz.
 3. **Uygulama İçi Ayarlar (`Ctrl+,`):** Sağ üst araç çubuğundaki dişli simgesiyle veya `Ctrl+,` ile **Ayarlar** penceresini açıp taşınan `.exe` yolunu güncelleyebilir, varsayılan kaydı kaldırabilir, tekerlekle ses kontrolünü açıp kapatabilir ve FFmpeg durumunu kontrol edebilirsiniz.
 
 ### 2. Linux x86_64 (Beta — AppImage ve .deb)
 1. [Son Sürüm (Latest Release)](https://github.com/sinandmrc7/mercek/releases/latest) sayfasından taşınabilir `.AppImage` ya da Debian/Ubuntu `.deb` paketini indirin:
    ```bash
    # Taşınabilir AppImage (GStreamer medya eklentilerini içinde taşır)
-   chmod +x Mercek-v0.2.2-linux-x86_64.AppImage
-   ./Mercek-v0.2.2-linux-x86_64.AppImage
+   chmod +x Mercek-v0.3.0-linux-x86_64.AppImage
+   ./Mercek-v0.3.0-linux-x86_64.AppImage
 
    # Debian / Ubuntu (.desktop ve MIME dosya ilişkilendirmeleri dahil)
-   sudo apt install ./Mercek-v0.2.2-linux-amd64.deb
+   sudo apt install ./Mercek-v0.3.0-linux-amd64.deb
    ```
 2. **Tam özellik uyumu için isteğe bağlı Linux araçları:**
    - **FFmpeg** (video küçük resimleri, `ffprobe` bilgisi, kesme/kırpma): `sudo apt install ffmpeg`

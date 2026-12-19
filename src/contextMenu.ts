@@ -4,6 +4,7 @@ export type MenuEntry =
       kind: 'item';
       id: string;
       label: string;
+      title?: string;
       icon?: string;
       shortcut?: string;
       danger?: boolean;
@@ -78,6 +79,7 @@ export class FloatingMenu {
       btn.type = 'button';
       btn.className = `ctx-item${entry.danger ? ' danger' : ''}`;
       btn.setAttribute('role', 'menuitem');
+      if (entry.title) btn.title = entry.title;
       if (entry.disabled) btn.disabled = true;
 
       const left = document.createElement('span');

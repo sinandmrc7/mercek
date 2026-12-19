@@ -1,5 +1,6 @@
 mod default_apps;
 mod editor;
+mod exif;
 mod media;
 mod protocol;
 mod single_instance;
@@ -11,15 +12,16 @@ use editor::{
 };
 
 use media::{
-    classify_extension, mime_for_path, scan_folder, strip_verbatim_prefix, AllowedRoots,
-    FolderPayload, MediaDetails, MediaKind,
+    classify_extension, compute_folder_snapshot, mime_for_path, scan_folder, strip_verbatim_prefix,
+    AllowedRoots, FolderPayload, MediaDetails, MediaKind,
 };
-use std::collections::HashMap;
+use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::UNIX_EPOCH;
-use tauri::State;
+use std::time::{Duration, UNIX_EPOCH};
+use tauri::{Emitter, State};
 use tokio::sync::Semaphore;
 
 struct AppState {
@@ -27,6 +29,15 @@ struct AppState {
     thumb_sem: Arc<Semaphore>,
     initial_target: Mutex<Option<String>>,
     export_cancel: ExportCancelState,
+    watched_folder: Arc<Mutex<Option<PathBuf>>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FolderChangedEvent {
+    folder: String,
+    added_names: Vec<String>,
+    removed_names: Vec<String>,
 }
 
 #[tauri::command]
@@ -97,14 +108,15 @@ async fn get_media_details(
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
 
-    let (mut width, mut height, mut duration_secs, mut codec, mut fps) =
-        (None, None, None, None, None);
+    let (mut width, mut height, mut duration_secs, mut codec, mut fps, mut exif_data) =
+        (None, None, None, None, None, None);
 
     if kind == MediaKind::Image && ext != "svg" {
         if let Ok(dim) = imagesize::size(&file_path) {
             width = Some(dim.width as u32);
             height = Some(dim.height as u32);
         }
+        exif_data = exif::read_exif(&file_path);
     } else if kind == MediaKind::Video {
         let vm = thumbs::probe_video_meta(&file_path).await;
         width = vm.width;
@@ -126,6 +138,7 @@ async fn get_media_details(
         duration_secs,
         codec,
         fps,
+        exif: exif_data,
     })
 }
 
@@ -166,6 +179,249 @@ fn move_to_trash(path: String, state: State<'_, AppState>) -> Result<(), String>
         return Err("Bu dosyayı silme izni yok".to_string());
     }
     trash::delete(&pb).map_err(|e| format!("Geri Dönüşüm Kutusu'na taşınamadı: {}", e))
+}
+
+#[tauri::command]
+fn trash_files(paths: Vec<String>, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut valid_paths = Vec::with_capacity(paths.len());
+    let mut clean_paths = Vec::with_capacity(paths.len());
+    for raw in &paths {
+        let pb = PathBuf::from(raw);
+        if !state.allowed_roots.is_path_allowed(&pb) {
+            return Err("Bu dosyayı silme izni yok".to_string());
+        }
+        clean_paths.push(strip_verbatim_prefix(&pb).to_string_lossy().into_owned());
+        valid_paths.push(pb);
+    }
+    trash::delete_all(&valid_paths)
+        .map_err(|e| format!("Geri Dönüşüm Kutusu'na taşınamadı: {}", e))?;
+    Ok(clean_paths)
+}
+
+fn same_dir_ci(a: &Path, b: &Path) -> bool {
+    let ca = fs::canonicalize(a)
+        .map(|p| strip_verbatim_prefix(&p))
+        .unwrap_or_else(|_| strip_verbatim_prefix(a));
+    let cb = fs::canonicalize(b)
+        .map(|p| strip_verbatim_prefix(&p))
+        .unwrap_or_else(|_| strip_verbatim_prefix(b));
+    if cfg!(windows) {
+        ca.to_string_lossy()
+            .eq_ignore_ascii_case(&cb.to_string_lossy())
+    } else {
+        ca == cb
+    }
+}
+
+fn unique_dest_path(dest_dir: &Path, src: &Path) -> Result<PathBuf, String> {
+    let file_name = src
+        .file_name()
+        .ok_or_else(|| "Geçersiz dosya adı".to_string())?;
+    let initial = dest_dir.join(file_name);
+    if !initial.exists() {
+        return Ok(initial);
+    }
+    let stem = src
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "dosya".to_string());
+    let ext = src
+        .extension()
+        .map(|e| e.to_string_lossy().into_owned())
+        .unwrap_or_default();
+
+    for i in 1..=9999u32 {
+        let candidate_name = if ext.is_empty() {
+            format!("{}_{}", stem, i)
+        } else {
+            format!("{}_{}.{}", stem, i, ext)
+        };
+        let candidate = dest_dir.join(candidate_name);
+        if !candidate.exists() {
+            return Ok(candidate);
+        }
+    }
+    Err("Hedef klasörde uygun dosya adı bulunamadı".to_string())
+}
+
+fn transfer_files_inner(
+    paths: &[String],
+    dest_dir: &Path,
+    move_files: bool,
+    allowed_roots: &AllowedRoots,
+) -> Result<Vec<String>, String> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !dest_dir.is_dir() {
+        return Err("Hedef klasör bulunamadı".to_string());
+    }
+
+    let mut sources = Vec::with_capacity(paths.len());
+    for raw in paths {
+        let pb = PathBuf::from(raw);
+        if !allowed_roots.is_path_allowed(&pb) {
+            return Err("Kaynak dosyaya erişim izni yok".to_string());
+        }
+        sources.push(pb);
+    }
+
+    let mut created = Vec::new();
+    for src in sources {
+        let Some(src_parent) = src.parent() else {
+            continue;
+        };
+        if same_dir_ci(src_parent, dest_dir) && move_files {
+            continue;
+        }
+        let target = unique_dest_path(dest_dir, &src)?;
+        if move_files {
+            if fs::rename(&src, &target).is_err() {
+                if let Err(e) = fs::copy(&src, &target) {
+                    let _ = fs::remove_file(&target);
+                    return Err(format!("Dosya taşınamadı: {}", e));
+                }
+                fs::remove_file(&src)
+                    .map_err(|e| format!("Dosya kopyalandı ama kaynak silinemedi: {}", e))?;
+            }
+        } else if let Err(e) = fs::copy(&src, &target) {
+            let _ = fs::remove_file(&target);
+            return Err(format!("Dosya kopyalanamadı: {}", e));
+        }
+        created.push(strip_verbatim_prefix(&target).to_string_lossy().into_owned());
+    }
+
+    let _ = allowed_roots.authorize_dir(dest_dir);
+    Ok(created)
+}
+
+#[tauri::command]
+fn transfer_files(
+    paths: Vec<String>,
+    dest_dir: String,
+    mode: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
+    let move_files = match mode.as_str() {
+        "move" => true,
+        "copy" => false,
+        _ => return Err("Geçersiz aktarım modu".to_string()),
+    };
+    transfer_files_inner(&paths, Path::new(&dest_dir), move_files, &state.allowed_roots)
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn normalize_restore_key(path: &Path) -> String {
+    let clean = strip_verbatim_prefix(path).to_string_lossy().into_owned();
+    if cfg!(windows) {
+        clean.to_ascii_lowercase()
+    } else {
+        clean
+    }
+}
+
+#[tauri::command]
+fn restore_from_trash(paths: Vec<String>, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let mut target_keys = Vec::with_capacity(paths.len());
+    for raw in &paths {
+        let pb = PathBuf::from(raw);
+        if classify_extension(&pb).is_none() {
+            return Err("Desteklenmeyen dosya türü geri yüklenemez".to_string());
+        }
+        let parent = pb
+            .parent()
+            .ok_or_else(|| "Üst klasör bulunamadı".to_string())?;
+        if !state.allowed_roots.is_dir_allowed(parent) {
+            return Err("Bu klasörde geri yükleme izni yok".to_string());
+        }
+        #[cfg(any(windows, target_os = "linux"))]
+        target_keys.push((raw.clone(), normalize_restore_key(&pb)));
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let bin_items = trash::os_limited::list()
+            .map_err(|e| format!("Geri Dönüşüm Kutusu okunamadı: {}", e))?;
+
+        let mut best_by_key: HashMap<String, trash::TrashItem> = HashMap::new();
+        let wanted: HashSet<String> = target_keys.iter().map(|(_, k)| k.clone()).collect();
+
+        for item in bin_items {
+            let orig = item.original_path();
+            let key = normalize_restore_key(&orig);
+            if wanted.contains(&key) {
+                let replace = match best_by_key.get(&key) {
+                    Some(prev) => item.time_deleted >= prev.time_deleted,
+                    None => true,
+                };
+                if replace {
+                    best_by_key.insert(key, item);
+                }
+            }
+        }
+
+        let mut to_restore = Vec::new();
+        let mut restored_paths = Vec::new();
+        for (_raw, key) in &target_keys {
+            if let Some(item) = best_by_key.remove(key) {
+                restored_paths.push(strip_verbatim_prefix(&item.original_path()).to_string_lossy().into_owned());
+                to_restore.push(item);
+            }
+        }
+
+        if to_restore.is_empty() {
+            return Err("Geri Dönüşüm Kutusu'nda eşleşen dosya bulunamadı".to_string());
+        }
+
+        trash::os_limited::restore_all(to_restore)
+            .map_err(|e| format!("Dosya geri yüklenemedi: {}", e))?;
+
+        Ok(restored_paths)
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = target_keys;
+        Err("Bu platformda Geri Dönüşüm Kutusu'ndan geri yükleme desteklenmiyor".to_string())
+    }
+}
+
+#[tauri::command]
+fn set_watched_folder(folder: Option<String>, state: State<'_, AppState>) -> Result<(), String> {
+    let next = match folder {
+        Some(raw) if !raw.trim().is_empty() => {
+            let pb = PathBuf::from(&raw);
+            if !state.allowed_roots.is_dir_allowed(&pb) {
+                return Err("Bu klasörü izleme izni yok".to_string());
+            }
+            Some(fs::canonicalize(&pb).map_err(|e| format!("Klasör yolu çözülemedi: {}", e))?)
+        }
+        _ => None,
+    };
+
+    if let Ok(mut guard) = state.watched_folder.lock() {
+        *guard = next;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn filter_existing_dirs(paths: Vec<String>) -> Vec<String> {
+    paths
+        .into_iter()
+        .filter(|p| {
+            let trimmed = p.trim();
+            !trimmed.is_empty() && Path::new(trimmed).is_dir()
+        })
+        .take(10)
+        .collect()
 }
 
 #[tauri::command]
@@ -456,7 +712,9 @@ fn check_ffmpeg_available() -> bool {
 
 #[cfg(test)]
 mod lib_tests {
-    use super::{normalize_cli_target, sanitize_suffix};
+    use super::{normalize_cli_target, sanitize_suffix, transfer_files_inner, AllowedRoots};
+    use std::fs;
+    use std::path::Path;
 
     #[test]
     fn sanitize_suffix_strips_unsafe_chars() {
@@ -474,6 +732,89 @@ mod lib_tests {
         let parsed = normalize_cli_target("file:///tmp/my%20photos/pic.png");
         assert!(parsed.ends_with("pic.png") && parsed.contains("my photos"));
     }
+
+    #[test]
+    fn transfer_files_handles_copy_conflict_same_dir_move_and_auth() {
+        let base = std::env::temp_dir().join("mercek_test_transfer_files");
+        let _ = fs::remove_dir_all(&base);
+        let src_dir = base.join("src");
+        let dst_dir = base.join("dst");
+        let outside_dir = base.join("outside");
+        fs::create_dir_all(&src_dir).unwrap();
+        fs::create_dir_all(&dst_dir).unwrap();
+        fs::create_dir_all(&outside_dir).unwrap();
+
+        let a = src_dir.join("photo.png");
+        let b = src_dir.join("clip.jpg");
+        let out_file = outside_dir.join("secret.png");
+        fs::write(&a, b"AAA").unwrap();
+        fs::write(&b, b"BBB").unwrap();
+        fs::write(&out_file, b"SEC").unwrap();
+
+        let roots = AllowedRoots::new();
+        roots.authorize_dir(&src_dir).unwrap();
+
+        // Unauthorized source must be rejected
+        assert!(
+            transfer_files_inner(
+                &[out_file.to_string_lossy().into_owned()],
+                &dst_dir,
+                false,
+                &roots
+            )
+            .is_err()
+        );
+
+        // Moving into same directory is a safe no-op
+        let same_moved = transfer_files_inner(
+            &[a.to_string_lossy().into_owned()],
+            &src_dir,
+            true,
+            &roots,
+        )
+        .unwrap();
+        assert!(same_moved.is_empty());
+        assert!(a.exists());
+
+        // Copy twice into same folder produces collision suffix without overwriting
+        let copied_same = transfer_files_inner(
+            &[a.to_string_lossy().into_owned()],
+            &src_dir,
+            false,
+            &roots,
+        )
+        .unwrap();
+        assert_eq!(copied_same.len(), 1);
+        assert!(copied_same[0].ends_with("photo_1.png"));
+        assert!(Path::new(&copied_same[0]).exists());
+
+        // Copy into dst_dir with existing collision
+        fs::write(dst_dir.join("photo.png"), b"OLD").unwrap();
+        let copied_dst = transfer_files_inner(
+            &[a.to_string_lossy().into_owned()],
+            &dst_dir,
+            false,
+            &roots,
+        )
+        .unwrap();
+        assert_eq!(copied_dst.len(), 1);
+        assert!(copied_dst[0].ends_with("photo_1.png"));
+        assert_eq!(fs::read(dst_dir.join("photo.png")).unwrap(), b"OLD");
+
+        // Move b to dst_dir
+        let moved = transfer_files_inner(
+            &[b.to_string_lossy().into_owned()],
+            &dst_dir,
+            true,
+            &roots,
+        )
+        .unwrap();
+        assert_eq!(moved.len(), 1);
+        assert!(dst_dir.join("clip.jpg").exists());
+        assert!(!b.exists());
+
+        let _ = fs::remove_dir_all(&base);
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -488,6 +829,8 @@ pub fn run() {
 
     let allowed_roots = AllowedRoots::new();
     let thumb_sem = Arc::new(Semaphore::new(4));
+    let watched_folder: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
+    let watcher_ref = watched_folder.clone();
 
     let protocol_roots = allowed_roots.clone();
     let protocol_sem = thumb_sem.clone();
@@ -495,8 +838,53 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
+        .setup(move |app| {
             single_instance::start_ipc_server(app.handle().clone());
+            let watch_app = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last_snapshot: Option<(PathBuf, Vec<(String, u64, u64)>)> = None;
+                loop {
+                    std::thread::sleep(Duration::from_millis(1800));
+                    let target = watcher_ref.lock().ok().and_then(|g| g.clone());
+                    let Some(dir) = target else {
+                        last_snapshot = None;
+                        continue;
+                    };
+                    let Ok(snap) = compute_folder_snapshot(&dir) else {
+                        continue;
+                    };
+                    match &last_snapshot {
+                        Some((prev_dir, prev_snap)) if prev_dir == &dir => {
+                            if prev_snap != &snap {
+                                let prev_names: HashSet<&str> =
+                                    prev_snap.iter().map(|(n, _, _)| n.as_str()).collect();
+                                let cur_names: HashSet<&str> =
+                                    snap.iter().map(|(n, _, _)| n.as_str()).collect();
+                                let added_names: Vec<String> = snap
+                                    .iter()
+                                    .filter(|(n, _, _)| !prev_names.contains(n.as_str()))
+                                    .map(|(n, _, _)| n.clone())
+                                    .collect();
+                                let removed_names: Vec<String> = prev_snap
+                                    .iter()
+                                    .filter(|(n, _, _)| !cur_names.contains(n.as_str()))
+                                    .map(|(n, _, _)| n.clone())
+                                    .collect();
+                                let payload = FolderChangedEvent {
+                                    folder: strip_verbatim_prefix(&dir).to_string_lossy().into_owned(),
+                                    added_names,
+                                    removed_names,
+                                };
+                                last_snapshot = Some((dir, snap));
+                                let _ = watch_app.emit("mercek://folder-changed", payload);
+                            }
+                        }
+                        _ => {
+                            last_snapshot = Some((dir, snap));
+                        }
+                    }
+                }
+            });
             Ok(())
         })
         .manage(AppState {
@@ -504,6 +892,7 @@ pub fn run() {
             thumb_sem,
             initial_target: Mutex::new(initial_arg),
             export_cancel: ExportCancelState::default(),
+            watched_folder,
         })
         .register_asynchronous_uri_scheme_protocol("mercek", move |_ctx, request, responder| {
             let roots = protocol_roots.clone();
@@ -520,6 +909,11 @@ pub fn run() {
             get_media_details,
             probe_video_durations,
             move_to_trash,
+            trash_files,
+            transfer_files,
+            restore_from_trash,
+            set_watched_folder,
+            filter_existing_dirs,
             reveal_in_explorer,
             open_external,
             copy_png_to_clipboard,

@@ -20,6 +20,16 @@ export interface FolderPayload {
   selectedIndex: number | null;
 }
 
+export interface ExifData {
+  camera?: string | null;
+  lens?: string | null;
+  focalLength?: string | null;
+  aperture?: string | null;
+  shutterSpeed?: string | null;
+  iso?: number | null;
+  takenAt?: string | null;
+}
+
 export interface MediaDetails {
   path: string;
   name: string;
@@ -32,6 +42,7 @@ export interface MediaDetails {
   durationSecs: number | null;
   codec: string | null;
   fps: string | null;
+  exif?: ExifData | null;
 }
 
 export interface CropRect {
@@ -57,6 +68,13 @@ export interface VideoEditRequest {
   endSecs: number | null;
   crop: CropRect | null;
   lossless: boolean;
+  muteAudio?: boolean;
+}
+
+export interface FolderChangedEvent {
+  folder: string;
+  addedNames: string[];
+  removedNames: string[];
 }
 
 export interface VideoStripPayload {

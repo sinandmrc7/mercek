@@ -1,6 +1,7 @@
 import { getMediaDetails, moveToTrash, revealInExplorer } from './api';
+import { getLang, t } from './i18n';
 import { ICONS } from './icons';
-import type { MediaDetails, MediaItem } from './types';
+import type { ExifData, MediaDetails, MediaItem } from './types';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -29,7 +30,7 @@ export function formatDuration(secs: number | null | undefined): string {
 export function formatDate(ms: number): string {
   if (!ms) return '—';
   try {
-    return new Intl.DateTimeFormat('tr-TR', {
+    return new Intl.DateTimeFormat(getLang() === 'tr' ? 'tr-TR' : 'en-US', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -49,6 +50,7 @@ export class InfoPanel {
   private requestId = 0;
   private onTrash: (item: MediaItem) => Promise<void>;
   private activeItem: MediaItem | null = null;
+  private lastDetails: MediaDetails | null = null;
 
   constructor(
     root: HTMLElement,
@@ -59,13 +61,13 @@ export class InfoPanel {
     this.onTrash = onTrash;
     this.el.innerHTML = `
       <div class="info-header">
-        <span class="info-title">Dosya Bilgisi</span>
-        <button type="button" class="ui-btn" id="info-close-btn" title="Kapat (I)">${ICONS.close}</button>
+        <span class="info-title" id="info-panel-title">${t('info.title')}</span>
+        <button type="button" class="ui-btn" id="info-close-btn" title="${t('info.close')}">${ICONS.close}</button>
       </div>
       <div class="info-body scroller" id="info-body"></div>
       <div class="info-actions">
-        <button type="button" class="action-btn" id="info-reveal-btn">${ICONS.folder}<span>Gezgin'de Göster</span></button>
-        <button type="button" class="action-btn danger" id="info-trash-btn">${ICONS.trash}<span>Geri Dönüşüm Kutusu'na Taşı</span></button>
+        <button type="button" class="action-btn" id="info-reveal-btn">${ICONS.folder}<span>${t('info.reveal')}</span></button>
+        <button type="button" class="action-btn danger" id="info-trash-btn">${ICONS.trash}<span>${t('info.trash')}</span></button>
       </div>
     `;
     this.contentEl = this.el.querySelector('#info-body') as HTMLElement;
@@ -94,11 +96,31 @@ export class InfoPanel {
     return this.isOpen;
   }
 
+  public applyLanguage(): void {
+    const titleEl = this.el.querySelector('#info-panel-title');
+    if (titleEl) titleEl.textContent = t('info.title');
+    const closeBtn = this.el.querySelector('#info-close-btn');
+    if (closeBtn) closeBtn.setAttribute('title', t('info.close'));
+    const revealSpan = this.el.querySelector('#info-reveal-btn span');
+    if (revealSpan) revealSpan.textContent = t('info.reveal');
+    const trashSpan = this.el.querySelector('#info-trash-btn span');
+    if (trashSpan) trashSpan.textContent = t('info.trash');
+
+    if (this.lastDetails && this.activeItem && this.lastDetails.path === this.activeItem.path) {
+      this.renderDetails(this.lastDetails);
+    } else if (this.activeItem) {
+      this.renderBasic(this.activeItem);
+    } else {
+      this.contentEl.innerHTML = `<p style="color: var(--text-muted);">${t('info.noFile')}</p>`;
+    }
+  }
+
   public updateItem(item: MediaItem | null): void {
     this.activeItem = item;
+    this.lastDetails = null;
     if (!item) {
       this.currentPath = null;
-      this.contentEl.innerHTML = '<p style="color: var(--text-muted);">Seçili dosya yok.</p>';
+      this.contentEl.innerHTML = `<p style="color: var(--text-muted);">${t('info.noFile')}</p>`;
       return;
     }
     if (this.isOpen && this.currentPath !== item.path) {
@@ -114,6 +136,7 @@ export class InfoPanel {
     try {
       const details = await getMediaDetails(item.path);
       if (req !== this.requestId) return;
+      this.lastDetails = details;
       this.renderDetails(details);
     } catch {
       // Keep basic metadata
@@ -122,19 +145,37 @@ export class InfoPanel {
 
   private renderBasic(item: MediaItem): void {
     const dim =
-      item.width && item.height ? `${item.width} × ${item.height}` : 'Hesaplanıyor…';
+      item.width && item.height ? `${item.width} × ${item.height}` : t('info.calculating');
     this.contentEl.innerHTML = `
       <div class="info-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</div>
       <div class="info-badge-row">
-        <span class="pill">${item.kind === 'video' ? 'Video' : 'Fotoğraf'}</span>
+        <span class="pill">${item.kind === 'video' ? t('info.kindVideo') : t('info.kindPhoto')}</span>
         <span class="pill muted">${escapeHtml(item.ext.toUpperCase())}</span>
       </div>
       <dl class="info-list">
-        <div><dt>Boyut</dt><dd>${formatBytes(item.size)}</dd></div>
-        <div><dt>Çözünürlük</dt><dd>${dim}</dd></div>
-        <div><dt>Değiştirilme</dt><dd>${formatDate(item.modifiedMs)}</dd></div>
-        <div><dt>Konum</dt><dd class="mono-path">${escapeHtml(item.path)}</dd></div>
+        <div><dt>${t('info.size')}</dt><dd>${formatBytes(item.size)}</dd></div>
+        <div><dt>${t('info.resolution')}</dt><dd>${dim}</dd></div>
+        <div><dt>${t('info.modified')}</dt><dd>${formatDate(item.modifiedMs)}</dd></div>
+        <div><dt>${t('info.path')}</dt><dd class="mono-path">${formatReadablePath(item.path)}</dd></div>
       </dl>
+    `;
+  }
+
+  private buildExifRows(exif: ExifData | null | undefined): string {
+    if (!exif) return '';
+    const rows: Array<[string, string]> = [];
+    if (exif.camera) rows.push([t('info.exifCamera'), exif.camera]);
+    if (exif.lens) rows.push([t('info.exifLens'), exif.lens]);
+    if (exif.focalLength) rows.push([t('info.exifFocal'), exif.focalLength]);
+    if (exif.aperture) rows.push([t('info.exifAperture'), exif.aperture]);
+    if (exif.shutterSpeed) rows.push([t('info.exifShutter'), exif.shutterSpeed]);
+    if (exif.iso != null) rows.push([t('info.exifIso'), String(exif.iso)]);
+    if (exif.takenAt) rows.push([t('info.exifTaken'), exif.takenAt]);
+    if (rows.length === 0) return '';
+
+    return `
+      <div class="info-exif-sep"></div>
+      ${rows.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}
     `;
   }
 
@@ -143,24 +184,24 @@ export class InfoPanel {
     const extraRows =
       d.kind === 'video'
         ? `
-        <div><dt>Süre</dt><dd>${formatDuration(d.durationSecs)}</dd></div>
-        <div><dt>Kodek</dt><dd>${escapeHtml(d.codec ?? '—')}</dd></div>
-        <div><dt>Kare Hızı</dt><dd>${escapeHtml(d.fps ?? '—')}</dd></div>
+        <div><dt>${t('info.duration')}</dt><dd>${formatDuration(d.durationSecs)}</dd></div>
+        <div><dt>${t('info.codec')}</dt><dd>${escapeHtml(d.codec ?? '—')}</dd></div>
+        <div><dt>${t('info.fps')}</dt><dd>${escapeHtml(d.fps ?? '—')}</dd></div>
       `
-        : '';
+        : this.buildExifRows(d.exif);
 
     this.contentEl.innerHTML = `
       <div class="info-name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</div>
       <div class="info-badge-row">
-        <span class="pill">${d.kind === 'video' ? 'Video' : 'Fotoğraf'}</span>
+        <span class="pill">${d.kind === 'video' ? t('info.kindVideo') : t('info.kindPhoto')}</span>
         <span class="pill muted">${escapeHtml(d.mime)}</span>
       </div>
       <dl class="info-list">
-        <div><dt>Boyut</dt><dd>${formatBytes(d.size)}</dd></div>
-        <div><dt>Çözünürlük</dt><dd>${dim}</dd></div>
+        <div><dt>${t('info.size')}</dt><dd>${formatBytes(d.size)}</dd></div>
+        <div><dt>${t('info.resolution')}</dt><dd>${dim}</dd></div>
         ${extraRows}
-        <div><dt>Değiştirilme</dt><dd>${formatDate(d.modifiedMs)}</dd></div>
-        <div><dt>Konum</dt><dd class="mono-path">${escapeHtml(d.path)}</dd></div>
+        <div><dt>${t('info.modified')}</dt><dd>${formatDate(d.modifiedMs)}</dd></div>
+        <div><dt>${t('info.path')}</dt><dd class="mono-path">${formatReadablePath(d.path)}</dd></div>
       </dl>
     `;
   }
@@ -168,6 +209,10 @@ export class InfoPanel {
   public async trashDirect(path: string): Promise<void> {
     await moveToTrash(path);
   }
+}
+
+export function formatReadablePath(path: string): string {
+  return escapeHtml(path).replace(/([\\/])/g, '$1<wbr>');
 }
 
 export function escapeHtml(str: string): string {

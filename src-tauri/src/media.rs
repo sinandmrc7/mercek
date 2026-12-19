@@ -52,6 +52,7 @@ pub struct MediaDetails {
     pub duration_secs: Option<f64>,
     pub codec: Option<String>,
     pub fps: Option<String>,
+    pub exif: Option<crate::exif::ExifData>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -82,6 +83,19 @@ impl AllowedRoots {
         let Ok(canon) = fs::canonicalize(path) else {
             return false;
         };
+        let Ok(guard) = self.dirs.read() else {
+            return false;
+        };
+        guard.iter().any(|root| canon.starts_with(root))
+    }
+
+    pub fn is_dir_allowed(&self, dir: &Path) -> bool {
+        let Ok(canon) = fs::canonicalize(dir) else {
+            return false;
+        };
+        if !canon.is_dir() {
+            return false;
+        }
         let Ok(guard) = self.dirs.read() else {
             return false;
         };
@@ -279,6 +293,30 @@ pub fn scan_folder(
     })
 }
 
+pub fn compute_folder_snapshot(dir: &Path) -> Result<Vec<(String, u64, u64)>, String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("Klasör okunamadı: {}", e))?;
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() || classify_extension(&path).is_none() {
+            continue;
+        }
+        let Ok(meta) = entry.metadata() else {
+            continue;
+        };
+        let modified_ms = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
+        let name = entry.file_name().to_string_lossy().into_owned();
+        out.push((name, meta.len(), modified_ms));
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(out)
+}
+
 pub fn sort_items(items: &mut [MediaItem], sort: &str) {
     match sort {
         "date_desc" => items.sort_by(|a, b| {
@@ -395,6 +433,13 @@ mod tests {
         roots.authorize_dir(&allowed_dir).unwrap();
         assert!(roots.is_path_allowed(&in_file));
         assert!(!roots.is_path_allowed(&out_file));
+        assert!(roots.is_dir_allowed(&allowed_dir));
+        assert!(!roots.is_dir_allowed(&outside_dir));
+
+        let snap = compute_folder_snapshot(&allowed_dir).unwrap();
+        assert_eq!(snap.len(), 1);
+        assert_eq!(snap[0].0, "a.png");
+        assert_eq!(snap[0].1, 3);
 
         let _ = fs::remove_dir_all(&allowed_dir);
         let _ = fs::remove_dir_all(&outside_dir);

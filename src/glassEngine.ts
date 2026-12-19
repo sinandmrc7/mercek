@@ -3,6 +3,7 @@ export class AdaptiveGlassEngine {
   private ctx: CanvasRenderingContext2D | null;
   private shellEl: HTMLElement;
   private lastSampleAt = 0;
+  private isBright = false;
 
   constructor(shellEl: HTMLElement) {
     this.shellEl = shellEl;
@@ -13,6 +14,7 @@ export class AdaptiveGlassEngine {
   }
 
   public reset(): void {
+    this.isBright = false;
     this.shellEl.classList.remove('glass-on-bright');
     this.shellEl.style.setProperty('--ambient-glow', 'rgba(255, 255, 255, 0.03)');
   }
@@ -57,7 +59,12 @@ export class AdaptiveGlassEngine {
       }
 
       const avgEdgeLuma = edgeCount > 0 ? edgeLumaSum / edgeCount : 0;
-      this.shellEl.classList.toggle('glass-on-bright', avgEdgeLuma > 0.52);
+      if (!this.isBright && avgEdgeLuma > 0.58) {
+        this.isBright = true;
+      } else if (this.isBright && avgEdgeLuma < 0.46) {
+        this.isBright = false;
+      }
+      this.shellEl.classList.toggle('glass-on-bright', this.isBright);
 
       const n = 24 * 24;
       const ar = Math.round(rSum / n);

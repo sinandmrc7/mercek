@@ -8,6 +8,7 @@ import {
   saveFramePng,
 } from './api';
 import { AdaptiveGlassEngine } from './glassEngine';
+import { t } from './i18n';
 import { ICONS } from './icons';
 import { formatBytes, formatDuration } from './infoPanel';
 import type { MediaItem } from './types';
@@ -67,6 +68,11 @@ export class MediaViewer {
   private loupeCanvas: HTMLCanvasElement;
   private loupeCtx: CanvasRenderingContext2D | null;
   private loupeBadgeEl: HTMLElement;
+  private loupeZoomEl: HTMLElement;
+  private loupeSepEl: HTMLElement;
+  private loupeSwatchEl: HTMLElement;
+  private loupeHexEl: HTMLElement;
+  private lastLoupeHex: string | null = null;
   private photoLoupeBtn: HTMLButtonElement;
 
   private glassEngine: AdaptiveGlassEngine;
@@ -149,8 +155,22 @@ export class MediaViewer {
 
     this.loupeEl = document.querySelector('#loupe-lens') as HTMLElement;
     this.loupeCanvas = this.loupeEl.querySelector('#loupe-canvas') as HTMLCanvasElement;
-    this.loupeCtx = this.loupeCanvas.getContext('2d');
+    this.loupeCtx = this.loupeCanvas.getContext('2d', { willReadFrequently: true });
     this.loupeBadgeEl = this.loupeEl.querySelector('#loupe-badge') as HTMLElement;
+    this.loupeZoomEl = document.createElement('span');
+    this.loupeZoomEl.textContent = '3.0×';
+    this.loupeSepEl = document.createElement('span');
+    this.loupeSepEl.className = 'loupe-sep';
+    this.loupeSwatchEl = document.createElement('span');
+    this.loupeSwatchEl.className = 'loupe-swatch';
+    this.loupeHexEl = document.createElement('span');
+    this.loupeHexEl.className = 'loupe-hex';
+    this.loupeBadgeEl.replaceChildren(
+      this.loupeZoomEl,
+      this.loupeSepEl,
+      this.loupeSwatchEl,
+      this.loupeHexEl,
+    );
     this.photoLoupeBtn = stageEl.querySelector('#photo-loupe-btn') as HTMLButtonElement;
 
     this.imgEl.crossOrigin = 'anonymous';
@@ -334,7 +354,7 @@ export class MediaViewer {
     this.savedMuted = !this.savedMuted;
     this.videoEl.muted = this.savedMuted;
     this.syncAudioUi();
-    this.cb.onToast(this.savedMuted ? 'Ses kapatıldı' : 'Ses açıldı');
+    this.cb.onToast(this.savedMuted ? t('toast.muted') : t('toast.unmuted'));
   }
 
   public toggleLoop(): void {
@@ -342,7 +362,7 @@ export class MediaViewer {
     this.savedLoop = !this.savedLoop;
     this.videoEl.loop = this.savedLoop;
     this.loopBtn.classList.toggle('is-active', this.savedLoop);
-    this.cb.onToast(this.savedLoop ? 'Döngü açık' : 'Döngü kapalı');
+    this.cb.onToast(this.savedLoop ? t('toast.loopOn') : t('toast.loopOff'));
   }
 
   public cycleSpeed(): void {
@@ -351,7 +371,11 @@ export class MediaViewer {
     const rate = SPEED_STEPS[this.speedIndex];
     this.videoEl.playbackRate = rate;
     this.speedBtn.textContent = `${rate}×`;
-    this.cb.onToast(`Oynatma hızı: ${rate}×`);
+    this.cb.onToast(t('toast.speed', { rate }));
+  }
+
+  public applyLanguage(): void {
+    this.updatePlayButton();
   }
 
   public rotate90(): void {
@@ -419,9 +443,12 @@ export class MediaViewer {
 
     if (active) {
       this.startLoupeLoop();
-    } else if (this.loupeRaf) {
-      cancelAnimationFrame(this.loupeRaf);
-      this.loupeRaf = 0;
+    } else {
+      this.lastLoupeHex = null;
+      if (this.loupeRaf) {
+        cancelAnimationFrame(this.loupeRaf);
+        this.loupeRaf = 0;
+      }
     }
   }
 
@@ -433,7 +460,7 @@ export class MediaViewer {
     try {
       let saved: string;
       if (this.activeItem.kind === 'image') {
-        this.cb.onToast('Görsel kaydediliyor…');
+        this.cb.onToast(t('toast.savingImage'));
         saved = await exportImage({
           sourcePath: this.activeItem.path,
           outputPath: dest,
@@ -443,7 +470,7 @@ export class MediaViewer {
           crop: null,
         });
       } else {
-        this.cb.onToast('Video kaydediliyor…');
+        this.cb.onToast(t('toast.savingVideo'));
         if (dest.toLowerCase() === this.activeItem.path.toLowerCase()) {
           this.releaseMedia();
         } else {
@@ -460,7 +487,7 @@ export class MediaViewer {
       }
       await this.cb.onExportDone(saved);
       const fname = saved.split(/[\\/]/).pop() ?? saved;
-      this.cb.onToast(`Kaydedildi: ${fname}`);
+      this.cb.onToast(t('editor.saved', { name: fname }));
     } catch (err) {
       this.cb.onToast(err instanceof Error ? err.message : String(err));
     } finally {
@@ -476,12 +503,12 @@ export class MediaViewer {
 
     const blob = await this.captureCurrentPngBlob();
     if (!blob) {
-      this.cb.onToast('Kare yakalanamadı');
+      this.cb.onToast(t('toast.frameCaptureFailed'));
       return;
     }
 
     const label =
-      this.activeItem.kind === 'video' ? 'Video karesi panoya kopyalandı' : 'Fotoğraf panoya kopyalandı';
+      this.activeItem.kind === 'video' ? t('toast.frameCopied') : t('toast.photoCopied');
 
     try {
       if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
@@ -498,7 +525,7 @@ export class MediaViewer {
       await copyPngToClipboard(buf);
       this.cb.onToast(label);
     } catch (err) {
-      this.cb.onToast(err instanceof Error ? err.message : 'Panoya kopyalanamadı');
+      this.cb.onToast(err instanceof Error ? err.message : t('toast.clipboardFailed'));
     }
   }
 
@@ -506,7 +533,7 @@ export class MediaViewer {
     if (!this.activeItem) return;
     const blob = await this.captureCurrentPngBlob();
     if (!blob) {
-      this.cb.onToast('Kare kaydedilemedi');
+      this.cb.onToast(t('toast.frameSaveFailed'));
       return;
     }
 
@@ -521,9 +548,9 @@ export class MediaViewer {
     try {
       const buf = new Uint8Array(await blob.arrayBuffer());
       const savedName = await saveFramePng(this.activeItem.path, suffix, buf);
-      this.cb.onToast(`Klasöre kaydedildi: ${savedName}`);
+      this.cb.onToast(t('toast.frameSaved', { name: savedName }));
     } catch (err) {
-      this.cb.onToast(err instanceof Error ? err.message : 'Kaydedilemedi');
+      this.cb.onToast(err instanceof Error ? err.message : t('toast.saveFailed'));
     }
   }
 
@@ -624,13 +651,19 @@ export class MediaViewer {
     const size = 220;
     const half = size / 2;
     this.loupeEl.style.transform = `translate3d(${this.pointerX - half}px, ${this.pointerY - half}px, 0)`;
-    this.loupeBadgeEl.textContent = `${this.loupeZoom.toFixed(1)}×`;
+    this.loupeZoomEl.textContent = `${this.loupeZoom.toFixed(1)}×`;
 
     const isImg = this.activeItem.kind === 'image';
     const mediaEl = isImg ? this.imgEl : this.videoEl;
     const natW = isImg ? this.imgEl.naturalWidth : this.videoEl.videoWidth;
     const natH = isImg ? this.imgEl.naturalHeight : this.videoEl.videoHeight;
-    if (!natW || !natH) return;
+    if (!natW || !natH) {
+      this.lastLoupeHex = null;
+      this.loupeHexEl.textContent = '';
+      this.loupeSwatchEl.style.display = 'none';
+      this.loupeSepEl.style.display = 'none';
+      return;
+    }
 
     const box = mediaEl.getBoundingClientRect();
     if (!box.width || !box.height) return;
@@ -658,7 +691,13 @@ export class MediaViewer {
     ctx.fillStyle = '#09090b';
     ctx.fillRect(0, 0, size, size);
 
-    if (normX < -0.1 || normX > 1.1 || normY < -0.1 || normY > 1.1) return;
+    if (normX < -0.1 || normX > 1.1 || normY < -0.1 || normY > 1.1) {
+      this.lastLoupeHex = null;
+      this.loupeHexEl.textContent = '';
+      this.loupeSwatchEl.style.display = 'none';
+      this.loupeSepEl.style.display = 'none';
+      return;
+    }
 
     const srcSpanW = (size / drawW) * (natW / this.loupeZoom);
     const srcSpanH = (size / drawH) * (natH / this.loupeZoom);
@@ -669,8 +708,19 @@ export class MediaViewer {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(mediaEl, sx, sy, srcSpanW, srcSpanH, 0, 0, size, size);
+      const px = ctx.getImageData(half, half, 1, 1).data;
+      const toHex = (n: number) => n.toString(16).padStart(2, '0').toUpperCase();
+      const hex = `#${toHex(px[0])}${toHex(px[1])}${toHex(px[2])}`;
+      this.lastLoupeHex = hex;
+      this.loupeSepEl.style.display = 'inline-block';
+      this.loupeSwatchEl.style.display = 'inline-block';
+      this.loupeSwatchEl.style.background = hex;
+      this.loupeHexEl.textContent = hex;
     } catch {
-      // Ignore transient frame error
+      this.lastLoupeHex = null;
+      this.loupeHexEl.textContent = '';
+      this.loupeSwatchEl.style.display = 'none';
+      this.loupeSepEl.style.display = 'none';
     }
   }
 
@@ -735,6 +785,16 @@ export class MediaViewer {
     });
 
     this.canvasEl.addEventListener('pointerdown', (e) => {
+      if (this.loupeActive && this.lastLoupeHex && e.button === 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        const hex = this.lastLoupeHex;
+        void navigator.clipboard
+          ?.writeText(hex)
+          .then(() => this.cb.onToast(t('toast.colorCopied', { hex })))
+          .catch(() => this.cb.onToast(t('toast.colorCopyFailed')));
+        return;
+      }
       if (this.activeItem?.kind !== 'image' || this.scale <= 1.02 || e.button !== 0) return;
       this.isDragging = true;
       this.dragStartX = e.clientX;
@@ -789,7 +849,10 @@ export class MediaViewer {
   }
 
   private bindVideoEvents(stageEl: HTMLElement): void {
-    this.videoEl.addEventListener('click', () => this.togglePlayPause());
+    this.videoEl.addEventListener('click', () => {
+      if (this.loupeActive) return;
+      this.togglePlayPause();
+    });
     this.videoEl.addEventListener('play', () => this.updatePlayButton());
     this.videoEl.addEventListener('pause', () => this.updatePlayButton());
     this.videoEl.addEventListener('ended', () => {
@@ -976,7 +1039,7 @@ export class MediaViewer {
   private updatePlayButton(): void {
     const playing = !this.videoEl.paused && !this.videoEl.ended;
     this.playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
-    this.playBtn.title = playing ? 'Duraklat (Boşluk)' : 'Oynat (Boşluk)';
+    this.playBtn.title = playing ? t('video.pause') : t('video.play');
   }
 
   private syncAudioUi(): void {

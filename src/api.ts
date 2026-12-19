@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
+import { t } from './i18n';
 import type {
   FolderPayload,
   ImageEditRequest,
@@ -48,6 +49,33 @@ export async function probeVideoDurations(paths: string[]): Promise<Record<strin
 
 export async function moveToTrash(path: string): Promise<void> {
   return invoke<void>('move_to_trash', { path });
+}
+
+export async function trashFiles(paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
+  return invoke<string[]>('trash_files', { paths });
+}
+
+export async function transferFiles(
+  paths: string[],
+  destDir: string,
+  mode: 'move' | 'copy',
+): Promise<string[]> {
+  if (paths.length === 0) return [];
+  return invoke<string[]>('transfer_files', { paths, destDir, mode });
+}
+
+export async function restoreFromTrash(paths: string[]): Promise<string[]> {
+  return invoke<string[]>('restore_from_trash', { paths });
+}
+
+export async function setWatchedFolder(folder: string | null): Promise<void> {
+  return invoke<void>('set_watched_folder', { folder });
+}
+
+export async function filterExistingDirs(paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
+  return invoke<string[]>('filter_existing_dirs', { paths });
 }
 
 export async function revealInExplorer(path: string): Promise<void> {
@@ -120,7 +148,16 @@ export async function pickFolder(): Promise<string | null> {
   const result = await open({
     directory: true,
     multiple: false,
-    title: 'Galeri klasörü seç',
+    title: t('dialog.pickFolder'),
+  });
+  return typeof result === 'string' ? result : null;
+}
+
+export async function pickDestinationFolder(mode: 'move' | 'copy'): Promise<string | null> {
+  const result = await open({
+    directory: true,
+    multiple: false,
+    title: t(mode === 'move' ? 'dialog.pickMoveDest' : 'dialog.pickCopyDest'),
   });
   return typeof result === 'string' ? result : null;
 }
@@ -129,10 +166,10 @@ export async function pickMediaFile(): Promise<string | null> {
   const result = await open({
     directory: false,
     multiple: false,
-    title: 'Fotoğraf veya video aç',
+    title: t('dialog.pickMedia'),
     filters: [
       {
-        name: 'Medya Dosyaları',
+        name: t('dialog.mediaFiles'),
         extensions: [
           'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'svg', 'ico', 'jfif',
           'mp4', 'webm', 'mov', 'm4v', 'mkv', 'ogv',
@@ -150,21 +187,21 @@ export async function pickSaveDestination(
   const filters =
     kind === 'image'
       ? [
-          { name: 'PNG Görsel', extensions: ['png'] },
-          { name: 'JPEG Görsel', extensions: ['jpg', 'jpeg'] },
-          { name: 'WebP Görsel', extensions: ['webp'] },
-          { name: 'BMP / TIFF', extensions: ['bmp', 'tiff'] },
+          { name: t('dialog.pngImage'), extensions: ['png'] },
+          { name: t('dialog.jpegImage'), extensions: ['jpg', 'jpeg'] },
+          { name: t('dialog.webpImage'), extensions: ['webp'] },
+          { name: t('dialog.bmpTiff'), extensions: ['bmp', 'tiff'] },
         ]
       : [
-          { name: 'MP4 Video', extensions: ['mp4'] },
-          { name: 'MKV Video', extensions: ['mkv'] },
-          { name: 'WebM Video', extensions: ['webm'] },
-          { name: 'MOV Video', extensions: ['mov'] },
-          { name: 'GIF Animasyon', extensions: ['gif'] },
+          { name: t('dialog.mp4Video'), extensions: ['mp4'] },
+          { name: t('dialog.mkvVideo'), extensions: ['mkv'] },
+          { name: t('dialog.webmVideo'), extensions: ['webm'] },
+          { name: t('dialog.movVideo'), extensions: ['mov'] },
+          { name: t('dialog.gifAnim'), extensions: ['gif'] },
         ];
 
   const result = await save({
-    title: 'Farklı Kaydet',
+    title: t('dialog.saveAs'),
     defaultPath,
     filters,
   });
