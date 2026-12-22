@@ -77,7 +77,7 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 - Frame-by-frame stepping (`,` / `.`), `±5s` jumps (`J` / `L` or `Shift+←` / `→`), loop toggle (`O`), playback speed control, and **Save Current Frame as PNG (`Shift+S`)**.
 
 ### Built-in Crop & Trim Studio (`C`)
-- **Photo crop & export:** Interactive 8-handle 3×3 crop box with aspect presets (`Free`, `16:9`, `9:16`, `1:1`, `4:5`), baked rotation/flips, and `Ctrl+Shift+S` Save As.
+- **Photo crop & export:** Interactive 8-handle 3×3 crop box with aspect presets (`Free`, `Original`, `16:9`, `9:16`, `4:3`, `1:1`, `4:5`), baked rotation/flips, and `Ctrl+Shift+S` Save As.
 - **Video trimmer, spatial crop & mute:** Dual-handle 10-frame filmstrip timeline with `I` / `O` in-out shortcuts, optional **Remove Audio (`-an`)** toggle, lossless `-c copy` stream cutting, or automatic `libx264` / `libvpx-vp9` encoding with even-pixel crop rounding.
 - **Live FFmpeg progress & cancel:** Real-time progress bar inside the editor dock and top-center status pill with one-click **Cancel**, keeping the video canvas visible throughout.
 
@@ -127,7 +127,7 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 | | `Ctrl+Shift+C` | Copy full file path |
 | | `P` / `K` | Pick/unpick for session / 2-photo Compare |
 | | `F2` / `Delete` / `Ctrl+Z` | Rename / Move to Recycle Bin / Undo Delete |
-| | `Ctrl+,` | Open in-app Settings (Default Apps, Wheel Audio, FFmpeg) |
+| | `Ctrl+,` | Open in-app Settings (Language, Default Apps, Wheel Audio, FFmpeg) |
 | | `?` / `F1` / `Esc` | Shortcuts sheet / Close active overlay |
 
 ---
@@ -158,7 +158,7 @@ Windows Photos makes browsing a mixed folder of screenshots, camera photos, and 
 
 ### 3. Build from Source
 **Prerequisites:**
-- **All platforms:** [Rust](https://rustup.rs/) (stable) + [Node.js](https://nodejs.org/) 20+
+- **All platforms:** [Rust](https://rustup.rs/) (stable) + [Node.js](https://nodejs.org/) 22+
 - **Windows 11:** Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
 - **Ubuntu / Debian:**
   ```bash
@@ -171,25 +171,25 @@ cd mercek
 npm install
 npx tauri build
 ```
-On Windows, you can run `Derle_ve_Ac.bat` instead to run Cargo tests, build the release binary, update `%LOCALAPPDATA%\Programs\Mercek\mercek.exe`, and launch the app.
+On Windows, you can run `Derle_ve_Ac.bat` instead to run Cargo tests, build the release binary, update your installed `%LOCALAPPDATA%\Mercek\mercek.exe` (Setup) or `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` binary if present, and launch the app.
 
 ---
 
 ## Architecture & Security
 
 - **Custom `mercek://` protocol (`src-tauri/src/protocol.rs`):** Streams local media asynchronously with strict HTTP byte-range bounds (max 2 MiB per chunk) and disk-cached thumbnails (`%LOCALAPPDATA%\mercek\thumbs` on Windows, `$XDG_CACHE_HOME/mercek/thumbs` on Linux) without copying files into memory.
-- **Canonical path containment (`src-tauri/src/media.rs`):** Every `/media`, `/thumb`, rename, trash, and export request is checked against `AllowedRoots` (`fs::canonicalize` + extension allowlist) — preventing arbitrary filesystem reads from the WebView.
-- **Single-instance IPC (`src-tauri/src/single_instance.rs`):** Loopback TCP server guarded by a per-session random hex nonce (`%LOCALAPPDATA%\mercek\instance.lock` on Windows; `$XDG_RUNTIME_DIR/mercek/instance.lock` with `0600` permissions on Linux).
+- **Canonical path containment (`src-tauri/src/media.rs`):** Every `/media`, `/thumb`, rename, trash, move/copy source, and FFmpeg export source path is canonicalized and verified against `AllowedRoots` (folders opened by the user) and an extension allowlist.
+- **Single-instance IPC (`src-tauri/src/single_instance.rs`):** Loopback TCP server guarded by an OS-generated cryptographically random hex nonce (`getrandom`; `%LOCALAPPDATA%\mercek\instance.lock` on Windows; `$XDG_RUNTIME_DIR/mercek/instance.lock` with `0600` permissions on Linux).
 - **Zero telemetry:** No analytics, no background network calls, and no external crash reporting.
 
 ---
 
 ## Contributing & License
 
-Issues and pull requests are welcome. Before submitting a PR, please ensure:
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md). Before submitting a PR, please ensure:
 ```powershell
 npm run build
-cd src-tauri && cargo test
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 Mercek is free, copyleft software released under the [GNU General Public License v3.0](LICENSE).

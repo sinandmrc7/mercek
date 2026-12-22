@@ -3,16 +3,13 @@ setlocal
 cd /d "%~dp0"
 
 echo [1/3] Rust birim testleri calistiriliyor...
-pushd src-tauri
-cargo test
+cargo test --manifest-path src-tauri/Cargo.toml
 if errorlevel 1 (
-    popd
     echo.
     echo HATA: Rust testleri veya crate indirme basarisiz oldu.
     pause
     exit /b 1
 )
-popd
 
 echo.
 echo [2/3] Mercek derleniyor (Tauri v2 release)...
@@ -24,20 +21,33 @@ if errorlevel 1 (
     exit /b 1
 )
 
-set "INSTALLED_EXE=%LOCALAPPDATA%\Programs\Mercek\mercek.exe"
-if exist "%INSTALLED_EXE%" (
-    echo.
-    echo Kurulu surum guncelleniyor: %INSTALLED_EXE%
+set "SETUP_EXE=%LOCALAPPDATA%\Mercek\mercek.exe"
+set "LEGACY_EXE=%LOCALAPPDATA%\Programs\Mercek\mercek.exe"
+set "LAUNCH_EXE="
+
+if exist "%SETUP_EXE%" (
     taskkill /IM mercek.exe /F >nul 2>&1
     timeout /t 1 /nobreak >nul
-    copy /Y "%~dp0src-tauri\target\release\mercek.exe" "%INSTALLED_EXE%" >nul
     echo.
-    echo [3/3] Mercek baslatiliyor...
-    start "" "%INSTALLED_EXE%" %*
-    exit /b 0
+    echo Kurulu surum guncelleniyor: %SETUP_EXE%
+    copy /Y "%~dp0src-tauri\target\release\mercek.exe" "%SETUP_EXE%" >nul
+    set "LAUNCH_EXE=%SETUP_EXE%"
 )
+
+if exist "%LEGACY_EXE%" (
+    if not defined LAUNCH_EXE (
+        taskkill /IM mercek.exe /F >nul 2>&1
+        timeout /t 1 /nobreak >nul
+    )
+    echo.
+    echo Kurulu surum guncelleniyor: %LEGACY_EXE%
+    copy /Y "%~dp0src-tauri\target\release\mercek.exe" "%LEGACY_EXE%" >nul
+    if not defined LAUNCH_EXE set "LAUNCH_EXE=%LEGACY_EXE%"
+)
+
+if not defined LAUNCH_EXE set "LAUNCH_EXE=%~dp0src-tauri\target\release\mercek.exe"
 
 echo.
 echo [3/3] Mercek baslatiliyor...
-start "" "%~dp0src-tauri\target\release\mercek.exe" %*
+start "" "%LAUNCH_EXE%" %*
 exit /b 0

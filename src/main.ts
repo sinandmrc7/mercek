@@ -1,4 +1,5 @@
 import './styles.css';
+import { getVersion } from '@tauri-apps/api/app';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
@@ -339,7 +340,7 @@ root.innerHTML = `
         </div>
 
         <div class="settings-footer">
-          <span class="settings-version">Mercek v0.3.0</span>
+          <span class="settings-version" id="settings-version">Mercek v0.3.0</span>
           <button type="button" class="aspect-pill" id="settings-shortcuts-btn" data-i18n="settings.shortcutsBtn">${t('settings.shortcutsBtn')}</button>
         </div>
       </div>
@@ -2280,6 +2281,12 @@ async function bootstrap(): Promise<void> {
   bindEvents();
   onLangChange(() => applyAllLanguage());
   syncLangUi();
+  void getVersion()
+    .then((v) => {
+      const el = document.getElementById('settings-version');
+      if (el && v) el.textContent = `Mercek v${v}`;
+    })
+    .catch(() => {});
   try {
     defaultAppStatus = await getDefaultAppStatus();
   } catch {

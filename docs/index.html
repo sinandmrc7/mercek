@@ -11,10 +11,21 @@
     <meta property="og:title" content="Mercek — Photo &amp; Video Gallery + Crop/Trim Studio" />
     <meta
       property="og:description"
-      content="Glide through every photo and video in a folder in one sequence. Lossless FFmpeg trim, 3×3 crop, optical loupe, and mouse-wheel volume."
+      content="Glide through every photo and video in a folder in one sequence. Lossless FFmpeg trim, 3×3 crop, optical loupe, 2-photo compare, and EXIF."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sinandmrc7.github.io/mercek/" />
+    <meta property="og:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Mercek — Photo &amp; Video Gallery + Crop/Trim Studio" />
+    <meta
+      name="twitter:description"
+      content="Glide through every photo and video in a folder in one sequence. Lossless FFmpeg trim, 3×3 crop, optical loupe, 2-photo compare, and EXIF."
+    />
+    <meta name="twitter:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.png" />
+    <link rel="canonical" href="https://sinandmrc7.github.io/mercek/" />
     <meta name="theme-color" content="#09090b" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
     <link rel="apple-touch-icon" href="assets/icon-256.png" />
@@ -24,7 +35,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -107,7 +118,7 @@
                   <path d="M3 5.5 10.5 4.4v7.1H3V5.5zm8.5-1.2L21 3v8.5h-9.5V4.3zM3 12.5h7.5v7.1L3 18.5v-6zm8.5 0H21V21l-9.5-1.3v-7.2z" />
                 </svg>
                 <span data-i18n="ctaWindows">Download for Windows</span>
-                <span class="btn-meta" id="win-size-meta">4.2 MB</span>
+                <span class="btn-meta" id="win-size-meta">2.9 MB</span>
               </a>
 
               <a
@@ -129,7 +140,7 @@
                 href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-linux-amd64.deb"
               >
                 <span data-i18n="ctaLinuxDeb">Linux .deb (Beta)</span>
-                <span class="btn-meta" id="deb-size-meta">5.9 MB</span>
+                <span class="btn-meta" id="deb-size-meta">5.8 MB</span>
               </a>
             </div>
           </div>
@@ -363,7 +374,7 @@
                 </svg>
               </div>
               <h3 data-i18n="f1Title">Mixed Folders, One Sequence</h3>
-              <p data-i18n="f1Body">Browse screenshots, RAW-size photos, and MP4/MKV clips in natural numeric order. Filter and search cleanly with Ctrl+F, Grid view (G), or floating Filmstrip (T).</p>
+              <p data-i18n="f1Body">Browse screenshots, camera photos, and MP4/MKV clips in natural numeric order with live folder watching, recent 5 folders history, Ctrl+F search, Grid (G), and Filmstrip (T).</p>
             </article>
 
             <article class="bento-card reveal">
@@ -375,8 +386,8 @@
                   <line x1="8" y1="11" x2="14" y2="11" />
                 </svg>
               </div>
-              <h3 data-i18n="f2Title">Optical Loupe &amp; Photo Tools</h3>
-              <p data-i18n="f2Body">Hold Z for a circular 2.0×–6.0× crosshair loupe adjusted live with the wheel. Rotate 90°, flip, copy straight to clipboard (Ctrl+C), or start a slideshow (S).</p>
+              <h3 data-i18n="f2Title">Optical Loupe &amp; 2-Photo Compare</h3>
+              <p data-i18n="f2Body">Hold Z for a 2.0×–6.0× crosshair loupe with live #HEX pixel color copy. Compare two photos (K) side-by-side or with a split curtain, synced zoom/pan, rotate/flip, and Ctrl+C copy.</p>
             </article>
 
             <article class="bento-card reveal">
@@ -390,7 +401,7 @@
                 </svg>
               </div>
               <h3 data-i18n="f3Title">Built-in Crop &amp; Trim Studio</h3>
-              <p data-i18n="f3Body">Press C on any photo or video. Drag the 8-handle 3×3 crop box, set trim points with I/O on a 10-frame strip, export lossless (-c copy) or H.264/VP9/GIF with live progress.</p>
+              <p data-i18n="f3Body">Press C on any photo or video. Drag the 8-handle 3×3 crop box, set trim points with I/O on a 10-frame strip, optionally mute audio (-an), and export lossless (-c copy) or H.264/VP9/GIF with live progress.</p>
             </article>
 
             <article class="bento-card reveal">
@@ -402,7 +413,7 @@
                 </svg>
               </div>
               <h3 data-i18n="f4Title">VLC-Style Playback &amp; Hover Scrub</h3>
-              <p data-i18n="f4Body">Scroll the wheel on videos for 5% volume steps (toggleable in the More menu), hover the timeline for aspect-matched live frame previews, or step frame-by-frame (, / .).</p>
+              <p data-i18n="f4Body">Scroll the wheel on videos for 5% volume steps (toggleable in the More menu), hover the timeline for aspect-matched live frame previews, or step frame-by-frame (, / .) and save PNG frames (Shift+S).</p>
             </article>
 
             <article class="bento-card reveal">
@@ -413,8 +424,8 @@
                   <line x1="12" y1="17" x2="12" y2="21" />
                 </svg>
               </div>
-              <h3 data-i18n="f5Title">Quiet Achromatic Liquid Glass</h3>
-              <p data-i18n="f5Body">Adaptive glass edges react to image luminance. Includes a bottom-left format/dimension/size badge, dock Trash button, inline F2 rename, and Always-on-Top pin.</p>
+              <h3 data-i18n="f5Title">Multi-Select, EXIF &amp; Live TR/EN</h3>
+              <p data-i18n="f5Body">Pick files (P, Ctrl/Shift, Ctrl+A) for batch move, copy, trash, and Undo Delete (Ctrl+Z). Includes a built-in zero-dependency EXIF drawer (I) and live TR/EN switching in Settings (Ctrl+,).</p>
             </article>
 
             <article class="bento-card reveal">
@@ -424,7 +435,7 @@
                 </svg>
               </div>
               <h3 data-i18n="f6Title">Single-Instance &amp; Zero Telemetry</h3>
-              <p data-i18n="f6Body">Double-clicking another file routes straight to the open Mercek window via nonce-authenticated loopback IPC. No analytics, no cloud uploads, GPL-3.0 open source.</p>
+              <p data-i18n="f6Body">Double-clicking another file routes straight to the open Mercek window via OS-random nonce-authenticated loopback IPC. No analytics, no cloud uploads, GPL-3.0 open source.</p>
             </article>
           </div>
         </div>
@@ -452,8 +463,12 @@
 
             <div class="install-panel is-active" data-install-panel="windows">
               <div class="install-top">
-                <p data-i18n="winInstallDesc">
-                  Download the Windows Setup installer and double-click to install cleanly into <code>%LOCALAPPDATA%\Mercek</code> with automatic HKCU Default Apps registration + prompt — or manage everything inside <strong>Ayarlar (Ctrl+,)</strong> anytime.
+                <p>
+                  <span data-i18n="winInstallDesc1">Download the Windows Setup installer and double-click to install cleanly into</span>
+                  <code>%LOCALAPPDATA%\Mercek</code>
+                  <span data-i18n="winInstallDesc2">with automatic HKCU Default Apps registration + prompt — or manage everything inside</span>
+                  <strong data-i18n="winInstallDescSettings">Settings (Ctrl+,)</strong>
+                  <span data-i18n="winInstallDesc3">anytime.</span>
                 </p>
                 <div class="install-dl-row">
                   <a
@@ -465,6 +480,7 @@
                   </a>
                   <a
                     class="btn btn-secondary"
+                    id="dl-win-portable"
                     href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-windows-x64-portable.zip"
                   >
                     Portable .zip
@@ -481,13 +497,13 @@
 
               <div class="code-block">
                 <div class="code-head">
-                  <span>PowerShell — Optional FFmpeg (Video Trim, Crop &amp; Thumbnails)</span>
-                  <button type="button" class="copy-btn" data-copy-target="code-win">Copy</button>
+                  <span data-i18n="codeWinHead">PowerShell — Optional FFmpeg (Video Trim, Crop &amp; Thumbnails)</span>
+                  <button type="button" class="copy-btn" data-copy-target="code-win" data-i18n="copyBtn">Copy</button>
                 </div>
                 <pre><code id="code-win"># Optional FFmpeg (unlocks video thumbs, codec info, trim &amp; crop)
 winget install Gyan.FFmpeg
 
-# Or open Ayarlar (Ctrl+,) inside Mercek to copy the command &amp; register Default Apps anytime</code></pre>
+# Or open Settings (Ctrl+,) inside Mercek to copy the command &amp; register Default Apps anytime</code></pre>
               </div>
 
               <p class="install-note" data-i18n="winSmartScreenNote">
@@ -497,8 +513,10 @@ winget install Gyan.FFmpeg
 
             <div class="install-panel" data-install-panel="linux">
               <div class="install-top">
-                <p data-i18n="linuxInstallDesc">
-                  Choose the self-contained AppImage (bundles GStreamer playback plugins) or the native Debian/Ubuntu <code>.deb</code> package with desktop &amp; 14 MIME file associations.
+                <p>
+                  <span data-i18n="linuxInstallDesc1">Choose the self-contained AppImage (bundles GStreamer playback plugins) or the native Debian/Ubuntu</span>
+                  <code>.deb</code>
+                  <span data-i18n="linuxInstallDesc2">package with desktop &amp; 14 MIME file associations.</span>
                 </p>
                 <div class="install-dl-row">
                   <a
@@ -520,8 +538,8 @@ winget install Gyan.FFmpeg
 
               <div class="code-block">
                 <div class="code-head">
-                  <span>Bash — AppImage / Debian / Optional Tools</span>
-                  <button type="button" class="copy-btn" data-copy-target="code-linux">Copy</button>
+                  <span data-i18n="codeLinuxHead">Bash — AppImage / Debian / Optional Tools</span>
+                  <button type="button" class="copy-btn" data-copy-target="code-linux" data-i18n="copyBtn">Copy</button>
                 </div>
                 <pre><code id="code-linux"># Portable AppImage
 chmod +x Mercek-v0.3.0-linux-x86_64.AppImage
@@ -541,15 +559,17 @@ sudo apt install ffmpeg wl-clipboard   # Wayland (or xclip on X11)</code></pre>
 
             <div class="install-panel" data-install-panel="source">
               <div class="install-top">
-                <p data-i18n="sourceInstallDesc">
-                  Requires Rust (stable), Node.js 20+, WebView2 (preinstalled on Windows 11) or <code>libwebkit2gtk-4.1-dev</code> on Ubuntu/Debian.
+                <p>
+                  <span data-i18n="sourceInstallDesc1">Requires Rust (stable), Node.js 22+, WebView2 (preinstalled on Windows 11) or</span>
+                  <code>libwebkit2gtk-4.1-dev</code>
+                  <span data-i18n="sourceInstallDesc2">on Ubuntu/Debian.</span>
                 </p>
               </div>
 
               <div class="code-block">
                 <div class="code-head">
-                  <span>Git &amp; Cargo</span>
-                  <button type="button" class="copy-btn" data-copy-target="code-source">Copy</button>
+                  <span data-i18n="codeSourceHead">Git &amp; Cargo</span>
+                  <button type="button" class="copy-btn" data-copy-target="code-source" data-i18n="copyBtn">Copy</button>
                 </div>
                 <pre><code id="code-source">git clone https://github.com/sinandmrc7/mercek.git
 cd mercek
@@ -592,7 +612,10 @@ npx tauri build</code></pre>
             <div class="sc-item" data-cat="edit"><span data-i18n="kCrop">Open Crop / Video Trim</span><kbd>C</kbd></div>
             <div class="sc-item" data-cat="edit"><span data-i18n="kTrimIO">Trim In / Out point</span><kbd>I / O</kbd></div>
             <div class="sc-item" data-cat="edit"><span data-i18n="kCopySave">Clipboard copy / Save As</span><kbd>Ctrl+C / Ctrl+Shift+S</kbd></div>
-            <div class="sc-item" data-cat="edit"><span data-i18n="kFileOps">Rename / Move to Trash</span><kbd>F2 / Delete</kbd></div>
+            <div class="sc-item" data-cat="edit"><span data-i18n="kPickCompare">Pick for session / 2-photo Compare</span><kbd>P / K</kbd></div>
+            <div class="sc-item" data-cat="edit"><span data-i18n="kSelectAll">Select all in Grid</span><kbd>Ctrl+A</kbd></div>
+            <div class="sc-item" data-cat="edit"><span data-i18n="kFileOps">Rename / Trash / Undo Delete</span><kbd>F2 / Del / Ctrl+Z</kbd></div>
+            <div class="sc-item" data-cat="nav"><span data-i18n="kSettings">Settings (Language, Default Apps, FFmpeg)</span><kbd>Ctrl+,</kbd></div>
           </div>
         </div>
       </section>
@@ -613,12 +636,12 @@ npx tauri build</code></pre>
             <div class="arch-card reveal">
               <div class="arch-path">src-tauri/src/media.rs</div>
               <h3 data-i18n="a2Title">Canonical AllowedRoots Guard</h3>
-              <p data-i18n="a2Body">Every /media, /thumb, rename, trash, and FFmpeg export path is canonicalized and verified against explicit opened folder roots and extension allowlists.</p>
+              <p data-i18n="a2Body">Media reads (/media, /thumb), rename, trash, move/copy sources, and FFmpeg export sources are canonicalized and scoped to user-opened folders and extension allowlists.</p>
             </div>
             <div class="arch-card reveal">
               <div class="arch-path">src-tauri/src/single_instance.rs</div>
               <h3 data-i18n="a3Title">Nonce-Authenticated IPC</h3>
-              <p data-i18n="a3Body">Loopback TCP handoff guarded by a per-session random hex nonce (0600 permissions on Unix) brings new Explorer/file-manager launches straight into the existing window.</p>
+              <p data-i18n="a3Body">Loopback TCP handoff guarded by an OS-generated cryptographically random hex nonce (0600 permissions on Unix) brings new Explorer/file-manager launches straight into the existing window.</p>
             </div>
           </div>
         </div>
@@ -642,6 +665,6 @@ npx tauri build</code></pre>
       </div>
     </footer>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
   </body>
 </html>

@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+#[cfg(any(windows, test))]
 const EXTENSIONS: &[&str] = &[
     ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".avif", ".svg", ".ico", ".jfif", ".mp4",
     ".webm", ".mov", ".m4v", ".mkv", ".ogv",
@@ -13,6 +14,7 @@ pub struct DefaultAppStatus {
     pub path_matches: bool,
 }
 
+#[cfg(any(windows, test))]
 pub fn command_matches_exe(reg_output: &str, exe_path: &str) -> bool {
     let trimmed = exe_path.trim();
     if trimmed.is_empty() {
@@ -21,10 +23,12 @@ pub fn command_matches_exe(reg_output: &str, exe_path: &str) -> bool {
     reg_output.to_lowercase().contains(&trimmed.to_lowercase())
 }
 
+#[cfg(any(windows, test))]
 fn escape_reg_str(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
+#[cfg(any(windows, test))]
 pub fn build_register_reg_script(exe_path: &str) -> String {
     let escaped = escape_reg_str(exe_path);
     let cmd_val = format!("\\\"{}\\\" \\\"%1\\\"", escaped);

@@ -1,5 +1,6 @@
 const I18N = {
   en: {
+    pageTitle: 'Mercek — Native Photo & Video Gallery, Player & Crop/Trim Studio',
     skip: 'Skip to content',
     navFeatures: 'Features',
     navInstall: 'Install',
@@ -34,36 +35,45 @@ const I18N = {
     featuresTitle: 'Everything you need between opening a file and saving the cut.',
     f1Title: 'Mixed Folders, One Sequence',
     f1Body:
-      'Browse screenshots, camera photos, and MP4/MKV clips in natural numeric order. Filter and search cleanly with Ctrl+F, Grid view (G), or floating Filmstrip (T).',
-    f2Title: 'Optical Loupe & Photo Tools',
+      'Browse screenshots, camera photos, and MP4/MKV clips in natural numeric order with live folder watching, recent 5 folders history, Ctrl+F search, Grid (G), and Filmstrip (T).',
+    f2Title: 'Optical Loupe & 2-Photo Compare',
     f2Body:
-      'Hold Z for a circular 2.0×–6.0× crosshair loupe adjusted live with the wheel. Rotate 90°, flip, copy straight to clipboard (Ctrl+C), or start a slideshow (S).',
+      'Hold Z for a 2.0×–6.0× crosshair loupe with live #HEX pixel color copy. Compare two photos (K) side-by-side or with a split curtain, synced zoom/pan, rotate/flip, and Ctrl+C copy.',
     f3Title: 'Built-in Crop & Trim Studio',
     f3Body:
-      'Press C on any photo or video. Drag the 8-handle 3×3 crop box, set trim points with I/O on a 10-frame strip, export lossless (-c copy) or H.264/VP9/GIF with live progress.',
+      'Press C on any photo or video. Drag the 8-handle 3×3 crop box, set trim points with I/O on a 10-frame strip, optionally mute audio (-an), and export lossless (-c copy) or H.264/VP9/GIF with live progress.',
     f4Title: 'VLC-Style Playback & Hover Scrub',
     f4Body:
-      'Scroll the wheel on videos for 5% volume steps (toggleable in the More menu), hover the timeline for aspect-matched live frame previews, or step frame-by-frame (, / .).',
-    f5Title: 'Quiet Achromatic Liquid Glass',
+      'Scroll the wheel on videos for 5% volume steps (toggleable in the More menu), hover the timeline for aspect-matched live frame previews, or step frame-by-frame (, / .) and save PNG frames (Shift+S).',
+    f5Title: 'Multi-Select, EXIF & Live TR/EN',
     f5Body:
-      'Adaptive glass edges react to image luminance. Includes a bottom-left format/dimension/size badge, dock Trash button, inline F2 rename, and Always-on-Top pin.',
+      'Pick files (P, Ctrl/Shift, Ctrl+A) for batch move, copy, trash, and Undo Delete (Ctrl+Z). Includes a built-in zero-dependency EXIF drawer (I) and live TR/EN switching in Settings (Ctrl+,).',
     f6Title: 'Single-Instance & Zero Telemetry',
     f6Body:
-      'Double-clicking another file routes straight to the open Mercek window via nonce-authenticated loopback IPC. No analytics, no cloud uploads, GPL-3.0 open source.',
+      'Double-clicking another file routes straight to the open Mercek window via OS-random nonce-authenticated loopback IPC. No analytics, no cloud uploads, GPL-3.0 open source.',
     installEyebrow: 'Install & Setup',
     installTitle: 'Ready in under a minute on Windows 11 and Linux.',
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Build from Source',
-    winInstallDesc:
-      'Download the Windows Setup installer and double-click to install cleanly into %LOCALAPPDATA%\\Mercek with automatic HKCU Default Apps registration + prompt — or manage everything inside Ayarlar (Ctrl+,) anytime.',
+    winInstallDesc1: 'Download the Windows Setup installer and double-click to install cleanly into',
+    winInstallDesc2: 'with automatic HKCU Default Apps registration + prompt — or manage everything inside',
+    winInstallDescSettings: 'Settings (Ctrl+,)',
+    winInstallDesc3: 'anytime.',
+    codeWinHead: 'PowerShell — Optional FFmpeg (Video Trim, Crop & Thumbnails)',
+    codeLinuxHead: 'Bash — AppImage / Debian / Optional Tools',
+    codeSourceHead: 'Git & Cargo',
+    copyBtn: 'Copy',
+    copiedBtn: 'Copied',
     winSmartScreenNote:
       'SmartScreen notice: Release binaries are not EV code-signed yet. Click More info → Run anyway on first launch, or build locally from source.',
-    linuxInstallDesc:
-      'Choose the self-contained AppImage (bundles GStreamer playback plugins) or the native Debian/Ubuntu .deb package with desktop & 14 MIME file associations.',
+    linuxInstallDesc1:
+      'Choose the self-contained AppImage (bundles GStreamer playback plugins) or the native Debian/Ubuntu',
+    linuxInstallDesc2: 'package with desktop & 14 MIME file associations.',
     linuxBetaNote:
       'Linux (Beta) builds are compiled and tested cleanly on Ubuntu 22.04 CI with WebKitGTK 4.1; community testing across Wayland/X11 distros is welcome.',
-    sourceInstallDesc:
-      'Requires Rust (stable), Node.js 20+, WebView2 (preinstalled on Windows 11) or libwebkit2gtk-4.1-dev on Ubuntu/Debian.',
+    sourceInstallDesc1:
+      'Requires Rust (stable), Node.js 22+, WebView2 (preinstalled on Windows 11) or',
+    sourceInstallDesc2: 'on Ubuntu/Debian.',
     scEyebrow: 'Keyboard & Mouse First',
     scTitle: 'Built to keep your hands on the keys and wheel.',
     scAll: 'All',
@@ -87,7 +97,10 @@ const I18N = {
     kCrop: 'Open Crop / Video Trim',
     kTrimIO: 'Trim In / Out point',
     kCopySave: 'Clipboard copy / Save As',
-    kFileOps: 'Rename / Move to Trash',
+    kPickCompare: 'Pick for session / 2-photo Compare',
+    kSelectAll: 'Select all in Grid',
+    kFileOps: 'Rename / Trash / Undo Delete',
+    kSettings: 'Settings (Language, Default Apps, FFmpeg)',
     archEyebrow: 'Architecture & Security',
     archTitle: 'Local-first Rust core. Zero cloud dependencies.',
     a1Title: 'Chunked mercek:// Streaming',
@@ -95,13 +108,14 @@ const I18N = {
       'Streams local media asynchronously via HTTP 206 byte-ranges (2 MiB max slice) and disk-cached SHA-256 thumbnails so multi-gigabyte videos never stall memory.',
     a2Title: 'Canonical AllowedRoots Guard',
     a2Body:
-      'Every /media, /thumb, rename, trash, and FFmpeg export path is canonicalized and verified against explicit opened folder roots and extension allowlists.',
+      'Media reads (/media, /thumb), rename, trash, move/copy sources, and FFmpeg export sources are canonicalized and scoped to user-opened folders and extension allowlists.',
     a3Title: 'Nonce-Authenticated IPC',
     a3Body:
-      'Loopback TCP handoff guarded by a per-session random hex nonce (0600 permissions on Unix) brings new file-manager launches straight into the existing window.',
+      'Loopback TCP handoff guarded by an OS-generated cryptographically random hex nonce (0600 permissions on Unix) brings new file-manager launches straight into the existing window.',
     footerLicense: 'Free & open-source under GPL-3.0',
   },
   tr: {
+    pageTitle: 'Mercek — Yerel Fotoğraf & Video Galerisi, Oynatıcı ve Kırpma Stüdyosu',
     skip: 'İçeriğe atla',
     navFeatures: 'Özellikler',
     navInstall: 'Kurulum',
@@ -136,36 +150,45 @@ const I18N = {
     featuresTitle: 'Dosyayı açmakla kesiti kaydetmek arasındaki her şey tek yerde.',
     f1Title: 'Karışık Klasörler, Tek Sıra',
     f1Body:
-      'Ekran görüntüleri, kamera fotoğrafları ve MP4/MKV kliplerini doğal sayısal sırayla gezin. Ctrl+F arama, Izgara (G) veya Alt Şerit (T) ile anında filtreleyin.',
-    f2Title: 'Mercek Büyüteç ve Fotoğraf',
+      'Ekran görüntüleri, kamera fotoğrafları ve MP4/MKV kliplerini doğal sayısal sırayla gezin; canlı klasör izleme, son 5 klasör geçmişi, Ctrl+F arama, Izgara (G) ve Alt Şerit (T) ile anında filtreleyin.',
+    f2Title: 'Optik Büyüteç ve 2 Fotoğraf Karşılaştırma',
     f2Body:
-      'Z tuşunu basılı tutup fare tekerleğiyle 2.0×–6.0× arası optik inceleme yapın. 90° döndürün, çevirin, panoya kopyalayın (Ctrl+C) veya slayt gösterisi (S) başlatın.',
+      'Z tuşunu basılı tutup 2.0×–6.0× büyüteçle inceleyin ve merkez piksel #HEX rengini kopyalayın. İki fotoğrafı (K) yan yana veya perdeyle eşzamanlı zoom/pan yaparak kıyaslayın.',
     f3Title: 'Dahili Kesme & Kırpma Stüdyosu',
     f3Body:
-      'Herhangi bir fotoğraf veya videoda C tuşuna basın. 3×3 kadraj kutusunu ayarlayın, I/O ile trim noktası koyun; kayıpsız (-c copy) ya da H.264/VP9/GIF olarak canlı ilerlemeyle kaydedin.',
+      'Herhangi bir fotoğraf veya videoda C tuşuna basın. 3×3 kadraj kutusunu ayarlayın, I/O ile trim noktası koyun, dilerseniz sesi kaldırın (-an); kayıpsız (-c copy) ya da H.264/VP9/GIF olarak canlı ilerlemeyle kaydedin.',
     f4Title: 'VLC Tarzı Oynatma & Ön İzleme',
     f4Body:
-      'Video üzerinde fare tekerleğiyle %5 adımlı ses ayarı yapın (⋯ menüsünden kapatılabilir), zaman çubuğunda orantılı kare önizleme görün veya kare-kare (, / .) ilerleyin.',
-    f5Title: 'Sessiz Akromatik Liquid Glass',
+      'Video üzerinde fare tekerleğiyle %5 adımlı ses ayarı yapın (⋯ menüsünden kapatılabilir), zaman çubuğunda orantılı kare önizleme görün, kare-kare (, / .) ilerleyin ve PNG kare kaydedin (Shift+S).',
+    f5Title: 'Çoklu Seçim, EXIF & Canlı TR/EN',
     f5Body:
-      'Medyanın parlaklığına uyum sağlayan cam yüzeyler. Sol alt biçim/boyut şeridi, alt çubukta Çöp Kutusu düğmesi, F2 adlandırma ve üstte sabitleme iğnesi içerir.',
+      'P, Ctrl/Shift veya Ctrl+A ile dosyaları seçip toplu taşıyın, kopyalayın, silin ve Ctrl+Z ile geri alın. Dahili bağımlılıksız EXIF çekmecesi (I) ve Ayarlar (Ctrl+,) içinde canlı TR/EN dil desteği içerir.',
     f6Title: 'Tek Örnek & Sıfır Telemetri',
     f6Body:
-      'Dosya yöneticisinden başka bir dosyaya çift tıkladığınızda nonce doğrulamalı yerel soketle açık pencereye yönlendirilir. Analitik yok, bulut yüklemesi yok, GPL-3.0 özgür yazılım.',
+      'Dosya yöneticisinden başka bir dosyaya çift tıkladığınızda işletim sistemi rastgele nonce doğrulamalı yerel soketle açık pencereye yönlendirilir. Analitik yok, bulut yüklemesi yok, GPL-3.0 özgür yazılım.',
     installEyebrow: 'Kurulum ve Başlangıç',
     installTitle: 'Windows 11 ve Linux üzerinde bir dakikadan kısa sürede hazır.',
     tabLinux: 'Linux x86_64 (Beta)',
     tabSource: 'Kaynaktan Derle',
-    winInstallDesc:
-      'Windows Setup kurulum dosyasını indirip çift tıklayarak %LOCALAPPDATA%\\Mercek altına temizce kurun — kurulum HKCU Varsayılan Uygulamalar kaydını otomatik ekler. İstediğiniz zaman Ayarlar (Ctrl+,) içinden de yönetebilirsiniz.',
+    winInstallDesc1: 'Windows Setup kurulum dosyasını indirip çift tıklayarak',
+    winInstallDesc2: 'altına temizce kurun — kurulum HKCU Varsayılan Uygulamalar kaydını otomatik ekler. İstediğiniz zaman',
+    winInstallDescSettings: 'Ayarlar (Ctrl+,)',
+    winInstallDesc3: 'içinden de yönetebilirsiniz.',
+    codeWinHead: 'PowerShell — İsteğe Bağlı FFmpeg (Video Kesme, Kırpma ve Küçük Resim)',
+    codeLinuxHead: 'Bash — AppImage / Debian / İsteğe Bağlı Araçlar',
+    codeSourceHead: 'Git & Cargo',
+    copyBtn: 'Kopyala',
+    copiedBtn: 'Kopyalandı',
     winSmartScreenNote:
       'SmartScreen notu: Release ikili dosyaları henüz EV sertifikalı değildir. İlk açılışta Ek bilgi → Yine de çalıştır seçebilir veya kaynaktan derleyebilirsiniz.',
-    linuxInstallDesc:
-      'GStreamer medya eklentilerini içinde taşıyan taşınabilir AppImage paketini ya da .desktop ve 14 MIME ilişkilendirmeli Debian/Ubuntu .deb paketini seçin.',
+    linuxInstallDesc1:
+      'GStreamer medya eklentilerini içinde taşıyan taşınabilir AppImage paketini ya da .desktop ve 14 MIME ilişkilendirmeli Debian/Ubuntu',
+    linuxInstallDesc2: 'paketini seçin.',
     linuxBetaNote:
       'Linux (Beta) paketleri Ubuntu 22.04 CI üzerinde WebKitGTK 4.1 ile derlenip test edilmiştir; farklı Wayland/X11 dağıtımlarındaki geri bildirimler memnuniyetle karşılanır.',
-    sourceInstallDesc:
-      'Rust (kararlı), Node.js 20+, Windows 11 yerleşik WebView2 veya Ubuntu/Debian üzerinde libwebkit2gtk-4.1-dev gerektirir.',
+    sourceInstallDesc1:
+      'Rust (kararlı), Node.js 22+, Windows 11 yerleşik WebView2 veya Ubuntu/Debian üzerinde',
+    sourceInstallDesc2: 'gerektirir.',
     scEyebrow: 'Önce Klavye & Tekerlek',
     scTitle: 'Eliniz klavyeden ve fareden ayrılmasın diye tasarlandı.',
     scAll: 'Tümü',
@@ -189,7 +212,10 @@ const I18N = {
     kCrop: 'Kırpma / Video Kesme aç',
     kTrimIO: 'Trim başlangıç / bitiş',
     kCopySave: 'Panoya kopyala / Farklı Kaydet',
-    kFileOps: 'Yeniden adlandır / Çöp Kutusu',
+    kPickCompare: 'Seçime ekle-çıkar / 2 fotoğraf Karşılaştır',
+    kSelectAll: 'Izgarada tümünü seç',
+    kFileOps: 'Yeniden adlandır / Sil / Geri Al',
+    kSettings: 'Ayarlar (Dil, Varsayılan Uygulama, FFmpeg)',
     archEyebrow: 'Mimari ve Güvenlik',
     archTitle: 'Yerel öncelikli Rust çekirdeği. Bulut bağımlılığı yok.',
     a1Title: 'Parçalı mercek:// Akışı',
@@ -197,10 +223,10 @@ const I18N = {
       'Yerel medyayı HTTP 206 byte-range (en fazla 2 MiB parça) ve disk önbellekli SHA-256 küçük resimlerle asenkron aktarır; büyük videolar belleği şişirmez.',
     a2Title: 'Kanonik AllowedRoots Sınırı',
     a2Body:
-      'Her /media, /thumb, yeniden adlandırma, çöp kutusu ve FFmpeg aktarım isteği yalnızca kullanıcının açtığı klasör kökleri içinde kanonik yol kontrolünden geçer.',
+      'Medya okuma (/media, /thumb), yeniden adlandırma, çöp kutusu, taşıma/kopyalama ve FFmpeg dışa aktarım kaynakları yalnızca kullanıcının açtığı klasörler ve izinli uzantılarla sınırlıdır.',
     a3Title: 'Nonce Doğrulamalı IPC',
     a3Body:
-      'Oturuma özel rastgele hex nonce (Unix üzerinde 0600 dosya izni) ile korunan yerel loopback TCP bağlantısı yeni açılan dosyaları mevcut pencereye iletir.',
+      'İşletim sisteminin kriptografik rastgele üreteciyle oluşturulan hex nonce (Unix üzerinde 0600 dosya izni) ile korunan loopback TCP bağlantısı yeni açılan dosyaları mevcut pencereye iletir.',
     footerLicense: 'GPL-3.0 altında özgür ve açık kaynaklı yazılım',
   },
 };
@@ -212,6 +238,7 @@ function formatMB(bytes) {
 function applyLanguage(lang) {
   const dict = I18N[lang] || I18N.en;
   document.documentElement.lang = lang;
+  if (dict.pageTitle) document.title = dict.pageTitle;
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (key && dict[key]) {
@@ -370,7 +397,7 @@ function initPreview() {
         if (filenameEl) filenameEl.textContent = 'clip_0014.mp4';
         if (metaExt) metaExt.textContent = 'MP4';
         if (metaDim) metaDim.textContent = '1920 × 1080';
-        if (metaSize) metaSize.textContent = '-c copy';
+        if (metaSize) metaSize.textContent = '14.2 MB';
       }
     });
   });
@@ -504,10 +531,11 @@ function initTabsAndShortcuts() {
       if (!codeEl) return;
       try {
         await navigator.clipboard.writeText(codeEl.textContent || '');
-        const prev = btn.textContent;
-        btn.textContent = 'Copied';
+        const lang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
+        btn.textContent = I18N[lang].copiedBtn;
         window.setTimeout(() => {
-          btn.textContent = prev || 'Copy';
+          const curLang = document.documentElement.lang === 'tr' ? 'tr' : 'en';
+          btn.textContent = I18N[curLang].copyBtn;
         }, 1400);
       } catch {
         // ignore clipboard denial
@@ -564,6 +592,7 @@ async function hydrateLatestRelease() {
     const win =
       assets.find((a) => /windows-x64-setup\.exe$/i.test(a.name)) ||
       assets.find((a) => /windows-x64.*\.zip$/i.test(a.name));
+    const winPortable = assets.find((a) => /windows-x64-portable\.zip$/i.test(a.name));
     const appImage = assets.find((a) => /\.AppImage$/i.test(a.name));
     const deb = assets.find((a) => /\.deb$/i.test(a.name));
     const sums = assets.find((a) => a.name === 'SHA256SUMS.txt');
@@ -577,6 +606,11 @@ async function hydrateLatestRelease() {
       if (winPanel) winPanel.textContent = win.name;
       const winMeta = document.getElementById('win-size-meta');
       if (winMeta && win.size) winMeta.textContent = formatMB(win.size);
+    }
+
+    if (winPortable) {
+      const portableEl = document.getElementById('dl-win-portable');
+      if (portableEl) portableEl.setAttribute('href', winPortable.browser_download_url);
     }
 
     if (appImage) {
@@ -604,7 +638,7 @@ async function hydrateLatestRelease() {
       if (sumsEl) sumsEl.setAttribute('href', sums.browser_download_url);
     }
   } catch {
-    // Keep baked static v0.2.0 links if offline or rate-limited
+    // Keep baked static v0.3.0 links if offline or rate-limited
   }
 }
 

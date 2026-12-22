@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest an improvement or new feature for Mercek
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow friction or use case clearly.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Note that Mercek aims to keep the main viewer stage uncluttered and keyboard-first.
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional context (optional)
+      description: Links, shortcuts, or platform-specific details (Windows 11 / Linux).

@@ -35,6 +35,10 @@ fn lock_file_path() -> PathBuf {
 }
 
 fn generate_nonce() -> String {
+    let mut bytes = [0u8; 16];
+    if getrandom::fill(&mut bytes).is_ok() {
+        return bytes.iter().map(|b| format!("{:02x}", b)).collect();
+    }
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())

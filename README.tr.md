@@ -50,7 +50,7 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 - **Mod değiştirmeden karışık klasör gezintisi:** Fotoğraflar ve videolar doğal sıralamayla tek akışta listelenir. Dosya Gezgini'nden bir dosya açtığınızda tüm klasörde kesintisiz gezinebilirsiniz.
 - **Tek örnek (single-instance) el değiştirme:** Gezgin'de başka bir dosyaya çift tıkladığınızda yeni pencere açmak yerine, yerel nonce doğrulamalı soket üzerinden mevcut Mercek penceresine aktarır.
-- **Quiet Achromatic Liquid Glass:** Arka plandaki medyanın parlaklığına uyum sağlayan yarı saydam yüzeyler, çerçevesiz sürüklenebilir başlık çubuğu ve yerel Windows 11 pencere denetimleri.
+- **Sessiz Akromatik Liquid Glass:** Arka plandaki medyanın parlaklığına uyum sağlayan yarı saydam yüzeyler, çerçevesiz sürüklenebilir başlık çubuğu ve yerel Windows 11 pencere denetimleri.
 - **Dahili kırpma ve kesme stüdyosu:** Ağır video/fotoğraf yazılımlarını açmadan 3×3 kadraj kırpma, kayıpsız video kesme ve modern biçimlere dışa aktarım.
 
 ---
@@ -77,11 +77,11 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 - Kare kare ilerleme (`,` / `.`), `±5 sn` atlama (`J` / `L` veya `Shift+←` / `→`), döngü (`O`), oynatma hızı seçimi ve **Geçerli Kareyi PNG Kaydet (`Shift+S`)**.
 
 ### Dahili Kırpma ve Video Kesme Stüdyosu (`C`)
-- **Fotoğraf kırpma ve aktarım:** 8 tutamaçlı 3×3 kadraj kutusu, oran ön ayarları (`Serbest`, `16:9`, `9:16`, `1:1`, `4:5`), döndürme/çevirme işlemlerini diske işleyerek `Ctrl+Shift+S` ile Farklı Kaydet.
+- **Fotoğraf kırpma ve aktarım:** 8 tutamaçlı 3×3 kadraj kutusu, oran ön ayarları (`Serbest`, `Orijinal`, `16:9`, `9:16`, `4:3`, `1:1`, `4:5`), döndürme/çevirme işlemlerini diske işleyerek `Ctrl+Shift+S` ile Farklı Kaydet.
 - **Video kesme, kadraj kırpma ve ses kaldırma:** `I` / `O` tuşlarıyla başlangıç-bitiş işaretlemeli 10 karelik zaman şeridi, **Sesi Kaldır (`-an`)** seçeneği, kadrajsız kesimlerde kayıpsız `-c copy` modu veya otomatik çift piksel hizalamalı `libx264` / `libvpx-vp9` kodlama.
 - **Canlı FFmpeg ilerleme ve iptal:** Video alanını karartmadan araç çubuğunda ve üst ortada gerçek zamanlı ilerleme yüzdesi ile tek tıkla **İptal**.
 
-### Quiet Achromatic Liquid Glass
+### Sessiz Akromatik Liquid Glass
 - **Uyumlu yüzen denetimler:** Yarı saydam yüzeyler medyanın parlaklığına uyum sağlar; fotoğraf/video alt çubuğunda Kopyala, Farklı Kaydet, **Silme (Çöp Kutusu)** ve üst çubukta **Ayarlar (`Ctrl+,`)** tek tıkla elinizin altındadır.
 - **Uygulama içi Ayarlar (`Ctrl+,`):** Windows Varsayılan Uygulama kaydını yönetin (taşınan `.exe` konumunu otomatik algılar), **canlı TR/EN arayüz dilini** (`auto`/`tr`/`en`) değiştirin, tekerlekle ses kontrolünü açıp kapatın ve FFmpeg kurulum durumunu görün.
 - **Sol alt medya bilgi şeridi:** `BİÇİM · GENİŞLİK × YÜKSEKLİK · BOYUT` özetini köşede gösterir ve tıklandığında dahili **EXIF bilgili** (JPEG/WebP kamera, lens, ISO, enstantane, diyafram, tarih) dosya bilgi çekmecesini (`I`) açar.
@@ -127,7 +127,7 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 | | `Ctrl+Shift+C` | Tam dosya yolunu kopyala |
 | | `P` / `K` | Seçime ekle-çıkar / 2 fotoğraf Karşılaştır |
 | | `F2` / `Delete` / `Ctrl+Z` | Yeniden adlandır / Çöp Kutusu / Silmeyi Geri Al |
-| | `Ctrl+,` | Ayarlar penceresi (Varsayılan Uygulama, Tekerlek Sesi, FFmpeg) |
+| | `Ctrl+,` | Ayarlar penceresi (Dil, Varsayılan Uygulama, Tekerlek Sesi, FFmpeg) |
 | | `?` / `F1` / `Esc` | Kısayollar penceresi / Açık katmanı kapat |
 
 ---
@@ -158,7 +158,7 @@ Windows Fotoğraflar uygulaması fotoğraf ve videoların bir arada bulunduğu k
 
 ### 3. Kaynak Koddan Derleme
 **Gereksinimler:**
-- **Tüm platformlar:** [Rust](https://rustup.rs/) (kararlı) + [Node.js](https://nodejs.org/) 20+
+- **Tüm platformlar:** [Rust](https://rustup.rs/) (kararlı) + [Node.js](https://nodejs.org/) 22+
 - **Windows 11:** Microsoft Edge WebView2 Runtime (Windows 11'de yerleşik gelir)
 - **Ubuntu / Debian:**
   ```bash
@@ -171,25 +171,25 @@ cd mercek
 npm install
 npx tauri build
 ```
-Windows'ta alternatif olarak `Derle_ve_Ac.bat` dosyasını çalıştırarak Rust birim testlerini doğrulayabilir, release ikili dosyasını derleyip `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` konumunu güncelleyebilirsiniz.
+Windows'ta alternatif olarak `Derle_ve_Ac.bat` dosyasını çalıştırarak Rust birim testlerini doğrulayabilir, release ikili dosyasını derleyip kurulu `%LOCALAPPDATA%\Mercek\mercek.exe` (Setup) veya `%LOCALAPPDATA%\Programs\Mercek\mercek.exe` konumunu güncelleyebilirsiniz.
 
 ---
 
 ## Mimari ve Güvenlik
 
 - **Özel `mercek://` protokolü (`src-tauri/src/protocol.rs`):** Yerel medyayı belleğe kopyalamadan, parça başına en fazla 2 MiB sınırıyla asenkron HTTP byte-range akışı ve önbellekli küçük resim (Windows'ta `%LOCALAPPDATA%\mercek\thumbs`, Linux'ta `$XDG_CACHE_HOME/mercek/thumbs`) sunar.
-- **Kanonik yol sınırı (`src-tauri/src/media.rs`):** Her `/media`, `/thumb`, yeniden adlandırma, çöp kutusu ve dışa aktarma isteği `AllowedRoots` (`fs::canonicalize` + uzantı beyaz listesi) üzerinden doğrulanır.
-- **Tek örnek IPC (`src-tauri/src/single_instance.rs`):** Oturuma özel rastgele hex nonce ile korunan yerel loopback TCP dinleyicisi (Windows'ta `%LOCALAPPDATA%\mercek\instance.lock`, Linux'ta `0600` izinli `$XDG_RUNTIME_DIR/mercek/instance.lock`).
+- **Kanonik yol sınırı (`src-tauri/src/media.rs`):** Her `/media`, `/thumb`, yeniden adlandırma, çöp kutusu, taşıma/kopyalama kaynağı ve FFmpeg dışa aktarım kaynağı `AllowedRoots` (kullanıcının açtığı klasörler) ve uzantı beyaz listesi üzerinden doğrulanır.
+- **Tek örnek IPC (`src-tauri/src/single_instance.rs`):** İşletim sisteminin kriptografik rastgele üreteci (`getrandom`) ile oluşturulan hex nonce ile korunan yerel loopback TCP dinleyicisi (Windows'ta `%LOCALAPPDATA%\mercek\instance.lock`, Linux'ta `0600` izinli `$XDG_RUNTIME_DIR/mercek/instance.lock`).
 - **Sıfır telemetri:** Analitik, arka plan ağ çağrısı veya dış hata raporlaması yoktur.
 
 ---
 
 ## Katkı ve Lisans
 
-Sorun bildirimleri ve pull request'ler memnuniyetle karşılanır. Değişiklik göndermeden önce lütfen doğrulayın:
+Sorun bildirimleri ve pull request'ler memnuniyetle karşılanır — ayrıntılar için [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) ve [SECURITY.md](SECURITY.md) dosyalarına bakın. Değişiklik göndermeden önce lütfen doğrulayın:
 ```powershell
 npm run build
-cd src-tauri && cargo test
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
 Mercek, [GNU General Public License v3.0](LICENSE) altında sunulan özgür ve açık kaynaklı bir yazılımdır.

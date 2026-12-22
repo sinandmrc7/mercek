@@ -143,7 +143,7 @@ fn apply_image_transforms(
     flip_v: bool,
     crop: Option<CropRect>,
 ) -> DynamicImage {
-    let norm_rot = ((rotate_deg % 360) + 360) % 360;
+    let norm_rot = rotate_deg.rem_euclid(360);
     img = match norm_rot {
         90 => img.rotate90(),
         180 => img.rotate180(),
@@ -889,7 +889,7 @@ mod tests {
             assert_eq!(meta.width, Some(160));
             assert_eq!(meta.height, Some(120));
             let dur = meta.duration_secs.unwrap();
-            assert!(dur >= 1.2 && dur <= 1.8, "Unexpected duration: {}", dur);
+            assert!((1.2..=1.8).contains(&dur), "Unexpected duration: {}", dur);
 
             let _ = fs::remove_dir_all(&dir);
         });

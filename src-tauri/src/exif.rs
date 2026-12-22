@@ -227,7 +227,7 @@ fn format_shutter(num: u32, den: u32) -> Option<String> {
         return None;
     }
     if num < den {
-        let recip = if den % num == 0 {
+        let recip = if den.is_multiple_of(num) {
             den / num
         } else {
             ((den as f64) / (num as f64)).round().max(1.0) as u32
@@ -412,14 +412,13 @@ mod tests {
         tiff.extend_from_slice(&3u16.to_le_bytes());
 
         // Make = "Canon\0" (6 bytes, stored later)
-        // We'll place strings/rationals after ExifIFD.
-        // ExifIFD has 5 entries: 2 + 5*12 + 4 = 66 bytes => ends at 116
-        let data_off = 116u32;
         let make_bytes = b"Canon\0";
         let model_bytes = b"Canon EOS R6\0";
         let lens_bytes = b"RF50mm F1.8 STM\0";
         let date_bytes = b"2026:12:20 14:30:05\0";
 
+        // ExifIFD has 6 entries: 2 + 6*12 + 4 = 78 bytes after exif_ifd_off
+        let data_off = exif_ifd_off + 2 + 6 * 12 + 4;
         let make_off = data_off;
         let model_off = make_off + make_bytes.len() as u32;
         let lens_off = model_off + model_bytes.len() as u32;
@@ -434,22 +433,6 @@ mod tests {
         tiff.extend_from_slice(&0u32.to_le_bytes());
 
         assert_eq!(tiff.len(), exif_ifd_off as usize);
-        tiff.extend_from_slice(&6u16.to_le_bytes());
-        // Wait: adjust data_off for 6 entries! 50 + 2 + 6*12 + 4 = 128
-        // Let's fix offsets cleanly by resizing tiff with 6 entries instead:
-        tiff.truncate(exif_ifd_off as usize);
-        let data_off = exif_ifd_off + 2 + 6 * 12 + 4;
-        let make_off = data_off;
-        let model_off = make_off + make_bytes.len() as u32;
-        let lens_off = model_off + model_bytes.len() as u32;
-        let date_off = lens_off + lens_bytes.len() as u32;
-        let shutter_off = date_off + date_bytes.len() as u32;
-        let aperture_off = shutter_off + 8;
-        let focal_off = aperture_off + 8;
-
-        // Patch IFD0 string offsets
-        tiff[10 + 8..10 + 12].copy_from_slice(&make_off.to_le_bytes());
-        tiff[22 + 8..22 + 12].copy_from_slice(&model_off.to_le_bytes());
 
         tiff.extend_from_slice(&6u16.to_le_bytes());
         push_ifd_entry(&mut tiff, 0x829A, 5, 1, shutter_off.to_le_bytes(), true);

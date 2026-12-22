@@ -1,6 +1,15 @@
 ﻿!macro NSIS_HOOK_POSTINSTALL
-  DetailPrint "Mercek Windows Varsayılan Uygulamalar kaydı ekleniyor..."
-  WriteRegStr HKCU "Software\Classes\Mercek.Media" "" "Mercek Medya Dosyası"
+  StrCmp $LANGUAGE "1055" mercek_pi_tr mercek_pi_en
+  mercek_pi_tr:
+    DetailPrint "Mercek Windows Varsayılan Uygulamalar kaydı ekleniyor..."
+    WriteRegStr HKCU "Software\Classes\Mercek.Media" "" "Mercek Medya Dosyası"
+    WriteRegStr HKCU "Software\Mercek\Capabilities" "ApplicationDescription" "Aynı klasördeki fotoğraf ve videoları ok tuşlarıyla akıcı açan modern galeri oynatıcısı"
+    Goto mercek_pi_common
+  mercek_pi_en:
+    DetailPrint "Registering Mercek with Windows Default Apps..."
+    WriteRegStr HKCU "Software\Classes\Mercek.Media" "" "Mercek Media File"
+    WriteRegStr HKCU "Software\Mercek\Capabilities" "ApplicationDescription" "Fast native photo & video gallery, player, and crop/trim studio"
+  mercek_pi_common:
   WriteRegStr HKCU "Software\Classes\Mercek.Media\DefaultIcon" "" '"$INSTDIR\${MAINBINARYNAME}.exe",0'
   WriteRegStr HKCU "Software\Classes\Mercek.Media\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" "%1"'
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe" "FriendlyAppName" "Mercek"
@@ -22,7 +31,6 @@
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe\SupportedTypes" ".mkv" ""
   WriteRegStr HKCU "Software\Classes\Applications\${MAINBINARYNAME}.exe\SupportedTypes" ".ogv" ""
   WriteRegStr HKCU "Software\Mercek\Capabilities" "ApplicationName" "Mercek"
-  WriteRegStr HKCU "Software\Mercek\Capabilities" "ApplicationDescription" "Aynı klasördeki fotoğraf ve videoları ok tuşlarıyla akıcı açan modern galeri oynatıcısı"
   WriteRegStr HKCU "Software\Mercek\Capabilities\FileAssociations" ".jpg" "Mercek.Media"
   WriteRegStr HKCU "Software\Classes\.jpg\OpenWithProgids" "Mercek.Media" ""
   WriteRegStr HKCU "Software\Mercek\Capabilities\FileAssociations" ".jpeg" "Mercek.Media"
@@ -58,7 +66,13 @@
   WriteRegStr HKCU "Software\RegisteredApplications" "Mercek" "Software\Mercek\Capabilities"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
   IfSilent mercek_skip_default_prompt
-  MessageBox MB_YESNO|MB_ICONQUESTION "Mercek kuruldu ve Windows'a kaydedildi.$\r$\n$\r$\nFotoğraf ve videolar için varsayılan uygulama seçmek üzere Windows Varsayılan Uygulamalar ekranını şimdi açmak ister misiniz?" IDNO mercek_skip_default_prompt
+  StrCmp $LANGUAGE "1055" mercek_msg_tr mercek_msg_en
+  mercek_msg_tr:
+    MessageBox MB_YESNO|MB_ICONQUESTION "Mercek kuruldu ve Windows'a kaydedildi.$\r$\n$\r$\nFotoğraf ve videolar için varsayılan uygulama seçmek üzere Windows Varsayılan Uygulamalar ekranını şimdi açmak ister misiniz?" IDNO mercek_skip_default_prompt
+    Goto mercek_open_defaults
+  mercek_msg_en:
+    MessageBox MB_YESNO|MB_ICONQUESTION "Mercek has been installed and registered with Windows.$\r$\n$\r$\nOpen Windows Default Apps now to associate photo and video formats with Mercek?" IDNO mercek_skip_default_prompt
+  mercek_open_defaults:
   ExecShell "open" "ms-settings:defaultapps?registeredAppUser=Mercek"
   mercek_skip_default_prompt:
 !macroend

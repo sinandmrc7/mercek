@@ -710,6 +710,123 @@ fn check_ffmpeg_available() -> bool {
     cmd.status().is_ok_and(|s| s.success())
 }
 
+type FolderSnapshot = (PathBuf, Vec<(String, u64, u64)>);
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let initial_arg = std::env::args()
+        .skip(1)
+        .find(|a| !a.starts_with('-'))
+        .map(|a| normalize_cli_target(&a));
+    if single_instance::try_forward_to_existing(initial_arg.as_deref()) {
+        return;
+    }
+
+    let allowed_roots = AllowedRoots::new();
+    let thumb_sem = Arc::new(Semaphore::new(4));
+    let watched_folder: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
+    let watcher_ref = watched_folder.clone();
+
+    let protocol_roots = allowed_roots.clone();
+    let protocol_sem = thumb_sem.clone();
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(move |app| {
+            single_instance::start_ipc_server(app.handle().clone());
+            let watch_app = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut last_snapshot: Option<FolderSnapshot> = None;
+                loop {
+                    std::thread::sleep(Duration::from_millis(1800));
+                    let target = watcher_ref.lock().ok().and_then(|g| g.clone());
+                    let Some(dir) = target else {
+                        last_snapshot = None;
+                        continue;
+                    };
+                    let Ok(snap) = compute_folder_snapshot(&dir) else {
+                        continue;
+                    };
+                    match &last_snapshot {
+                        Some((prev_dir, prev_snap)) if prev_dir == &dir => {
+                            if prev_snap != &snap {
+                                let prev_names: HashSet<&str> =
+                                    prev_snap.iter().map(|(n, _, _)| n.as_str()).collect();
+                                let cur_names: HashSet<&str> =
+                                    snap.iter().map(|(n, _, _)| n.as_str()).collect();
+                                let added_names: Vec<String> = snap
+                                    .iter()
+                                    .filter(|(n, _, _)| !prev_names.contains(n.as_str()))
+                                    .map(|(n, _, _)| n.clone())
+                                    .collect();
+                                let removed_names: Vec<String> = prev_snap
+                                    .iter()
+                                    .filter(|(n, _, _)| !cur_names.contains(n.as_str()))
+                                    .map(|(n, _, _)| n.clone())
+                                    .collect();
+                                let payload = FolderChangedEvent {
+                                    folder: strip_verbatim_prefix(&dir).to_string_lossy().into_owned(),
+                                    added_names,
+                                    removed_names,
+                                };
+                                last_snapshot = Some((dir, snap));
+                                let _ = watch_app.emit("mercek://folder-changed", payload);
+                            }
+                        }
+                        _ => {
+                            last_snapshot = Some((dir, snap));
+                        }
+                    }
+                }
+            });
+            Ok(())
+        })
+        .manage(AppState {
+            allowed_roots,
+            thumb_sem,
+            initial_target: Mutex::new(initial_arg),
+            export_cancel: ExportCancelState::default(),
+            watched_folder,
+        })
+        .register_asynchronous_uri_scheme_protocol("mercek", move |_ctx, request, responder| {
+            let roots = protocol_roots.clone();
+            let sem = protocol_sem.clone();
+            tauri::async_runtime::spawn(async move {
+                let response = protocol::handle_protocol_request(request, roots, sem).await;
+                responder.respond(response);
+            });
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_protocol_origin,
+            get_initial_target,
+            open_path,
+            get_media_details,
+            probe_video_durations,
+            move_to_trash,
+            trash_files,
+            transfer_files,
+            restore_from_trash,
+            set_watched_folder,
+            filter_existing_dirs,
+            reveal_in_explorer,
+            open_external,
+            copy_png_to_clipboard,
+            save_frame_png,
+            export_image,
+            export_video,
+            cancel_export,
+            get_video_strip,
+            rename_file,
+            get_default_app_status,
+            register_default_app,
+            unregister_default_app,
+            check_ffmpeg_available
+        ])
+        .run(tauri::generate_context!())
+        .expect("Mercek başlatılırken hata oluştu");
+}
+
 #[cfg(test)]
 mod lib_tests {
     use super::{normalize_cli_target, sanitize_suffix, transfer_files_inner, AllowedRoots};
@@ -815,119 +932,4 @@ mod lib_tests {
 
         let _ = fs::remove_dir_all(&base);
     }
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    let initial_arg = std::env::args()
-        .skip(1)
-        .find(|a| !a.starts_with('-'))
-        .map(|a| normalize_cli_target(&a));
-    if single_instance::try_forward_to_existing(initial_arg.as_deref()) {
-        return;
-    }
-
-    let allowed_roots = AllowedRoots::new();
-    let thumb_sem = Arc::new(Semaphore::new(4));
-    let watched_folder: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
-    let watcher_ref = watched_folder.clone();
-
-    let protocol_roots = allowed_roots.clone();
-    let protocol_sem = thumb_sem.clone();
-
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
-        .setup(move |app| {
-            single_instance::start_ipc_server(app.handle().clone());
-            let watch_app = app.handle().clone();
-            std::thread::spawn(move || {
-                let mut last_snapshot: Option<(PathBuf, Vec<(String, u64, u64)>)> = None;
-                loop {
-                    std::thread::sleep(Duration::from_millis(1800));
-                    let target = watcher_ref.lock().ok().and_then(|g| g.clone());
-                    let Some(dir) = target else {
-                        last_snapshot = None;
-                        continue;
-                    };
-                    let Ok(snap) = compute_folder_snapshot(&dir) else {
-                        continue;
-                    };
-                    match &last_snapshot {
-                        Some((prev_dir, prev_snap)) if prev_dir == &dir => {
-                            if prev_snap != &snap {
-                                let prev_names: HashSet<&str> =
-                                    prev_snap.iter().map(|(n, _, _)| n.as_str()).collect();
-                                let cur_names: HashSet<&str> =
-                                    snap.iter().map(|(n, _, _)| n.as_str()).collect();
-                                let added_names: Vec<String> = snap
-                                    .iter()
-                                    .filter(|(n, _, _)| !prev_names.contains(n.as_str()))
-                                    .map(|(n, _, _)| n.clone())
-                                    .collect();
-                                let removed_names: Vec<String> = prev_snap
-                                    .iter()
-                                    .filter(|(n, _, _)| !cur_names.contains(n.as_str()))
-                                    .map(|(n, _, _)| n.clone())
-                                    .collect();
-                                let payload = FolderChangedEvent {
-                                    folder: strip_verbatim_prefix(&dir).to_string_lossy().into_owned(),
-                                    added_names,
-                                    removed_names,
-                                };
-                                last_snapshot = Some((dir, snap));
-                                let _ = watch_app.emit("mercek://folder-changed", payload);
-                            }
-                        }
-                        _ => {
-                            last_snapshot = Some((dir, snap));
-                        }
-                    }
-                }
-            });
-            Ok(())
-        })
-        .manage(AppState {
-            allowed_roots,
-            thumb_sem,
-            initial_target: Mutex::new(initial_arg),
-            export_cancel: ExportCancelState::default(),
-            watched_folder,
-        })
-        .register_asynchronous_uri_scheme_protocol("mercek", move |_ctx, request, responder| {
-            let roots = protocol_roots.clone();
-            let sem = protocol_sem.clone();
-            tauri::async_runtime::spawn(async move {
-                let response = protocol::handle_protocol_request(request, roots, sem).await;
-                responder.respond(response);
-            });
-        })
-        .invoke_handler(tauri::generate_handler![
-            get_protocol_origin,
-            get_initial_target,
-            open_path,
-            get_media_details,
-            probe_video_durations,
-            move_to_trash,
-            trash_files,
-            transfer_files,
-            restore_from_trash,
-            set_watched_folder,
-            filter_existing_dirs,
-            reveal_in_explorer,
-            open_external,
-            copy_png_to_clipboard,
-            save_frame_png,
-            export_image,
-            export_video,
-            cancel_export,
-            get_video_strip,
-            rename_file,
-            get_default_app_status,
-            register_default_app,
-            unregister_default_app,
-            check_ffmpeg_available
-        ])
-        .run(tauri::generate_context!())
-        .expect("Mercek başlatılırken hata oluştu");
 }
