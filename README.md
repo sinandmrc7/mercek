@@ -52,7 +52,7 @@ chmod +x Mercek-*-linux-x86_64.AppImage && ./Mercek-*-linux-x86_64.AppImage
 sudo apt install ./Mercek-*-linux-amd64.deb
 ```
 
-**FFmpeg is optional.** Viewing works without it. Trimming, video cropping and video thumbnails need it: `winget install Gyan.FFmpeg` or `sudo apt install ffmpeg`. On Linux, copying to the clipboard also needs `wl-clipboard` (Wayland) or `xclip` (X11).
+**FFmpeg is optional.** Viewing works without it. Trimming and cropping video need it, and video thumbnails appear faster with it: `winget install Gyan.FFmpeg` or `sudo apt install ffmpeg`. On Linux, copying to the clipboard also needs `wl-clipboard` (Wayland) or `xclip` (X11).
 
 ## Updates
 

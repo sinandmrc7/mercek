@@ -3,6 +3,13 @@
 All notable changes to Mercek are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-24
+
+### Fixed
+- Video thumbnails and durations in Grid and the filmstrip no longer depend on FFmpeg alone. If FFmpeg is missing or cannot read a file, Mercek takes the frame with its own player.
+- FFmpeg is also found in the usual WinGet, Scoop and Chocolatey folders when it is not on `PATH`.
+- A file whose preview cannot be made shows a plain placeholder instead of a broken image with its name printed over the card.
+
 ## [0.4.0] - 2026-12-24
 
 ### Added

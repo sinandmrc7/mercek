@@ -1,4 +1,5 @@
-import { findSimilarPhotos, probeVideoDurations, thumbUrl } from './api';
+import { findSimilarPhotos, probeVideoDurations } from './api';
+import { loadThumb } from './thumbs';
 import { t } from './i18n';
 import { ICONS } from './icons';
 import { escapeHtml, formatDuration } from './infoPanel';
@@ -400,11 +401,15 @@ export class GridView {
     }
 
     btn.innerHTML = `
-      <img src="${thumbUrl(item.path)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" />
+      <img alt="" loading="lazy" decoding="async" />
       <span class="grid-select-dot" role="checkbox" aria-checked="${isSelected ? 'true' : 'false'}" tabindex="-1" title="${escapeHtml(t('select.pickTitle'))}">${ICONS.check}</span>
       ${badgeHtml}
       <div class="grid-caption-overlay">${escapeHtml(item.name)}</div>
     `;
+
+    loadThumb(btn.querySelector('img') as HTMLImageElement, item, (secs) =>
+      this.setDuration(item.path, secs),
+    );
 
     const dot = btn.querySelector('.grid-select-dot') as HTMLElement;
     dot.addEventListener('click', (e) => {
@@ -440,6 +445,12 @@ export class GridView {
     return btn;
   }
 
+  private setDuration(path: string, secs: number): void {
+    this.durations.set(path, secs);
+    const span = this.cardByPath.get(path)?.querySelector('[data-badge] span');
+    if (span) span.textContent = formatDuration(secs);
+  }
+
   private async populateVideoDurations(): Promise<void> {
     const token = ++this.probeToken;
     const unprobed = this.allItems
@@ -453,12 +464,7 @@ export class GridView {
         const result = await probeVideoDurations(chunk);
         if (token !== this.probeToken) return;
         for (const [path, secs] of Object.entries(result)) {
-          this.durations.set(path, secs);
-          const card = this.cardByPath.get(path);
-          const span = card?.querySelector('[data-badge] span');
-          if (span) {
-            span.textContent = formatDuration(secs);
-          }
+          this.setDuration(path, secs);
         }
       } catch {
         // Ignore probe failures

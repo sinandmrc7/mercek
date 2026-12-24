@@ -1,6 +1,5 @@
-import { thumbUrl } from './api';
 import { ICONS } from './icons';
-import { escapeHtml } from './infoPanel';
+import { loadThumb } from './thumbs';
 import type { MediaItem } from './types';
 
 export class Filmstrip {
@@ -36,9 +35,11 @@ export class Filmstrip {
       btn.className = 'strip-item';
       btn.title = item.name;
       btn.innerHTML = `
-        <img src="${thumbUrl(item.path)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" />
+        <img alt="" loading="lazy" decoding="async" />
         ${item.kind === 'video' ? `<span class="strip-video-dot">${ICONS.playMini}</span>` : ''}
       `;
+      btn.setAttribute('aria-label', item.name);
+      loadThumb(btn.querySelector('img') as HTMLImageElement, item);
       btn.addEventListener('click', () => this.onSelect(idx));
       this.buttons.push(btn);
       frag.appendChild(btn);

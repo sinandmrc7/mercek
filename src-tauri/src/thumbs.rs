@@ -163,7 +163,7 @@ fn render_image_thumb(path: &Path) -> Result<Vec<u8>, String> {
 }
 
 async fn run_ffmpeg_thumb(video_path: &Path, out_path: &Path, seek: &str) -> bool {
-    let mut cmd = tokio::process::Command::new("ffmpeg");
+    let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
     cmd.args(["-y", "-ss", seek, "-i"])
         .arg(video_path)
         .args([
@@ -190,7 +190,7 @@ async fn run_ffmpeg_thumb(video_path: &Path, out_path: &Path, seek: &str) -> boo
 }
 
 pub async fn probe_video_meta(path: &Path) -> VideoMeta {
-    let mut cmd = tokio::process::Command::new("ffprobe");
+    let mut cmd = tokio::process::Command::new(crate::tools::ffprobe());
     cmd.args([
         "-v",
         "error",

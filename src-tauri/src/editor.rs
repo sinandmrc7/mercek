@@ -299,7 +299,7 @@ fn even_crop_filter(crop: CropRect) -> String {
 }
 
 async fn run_ffmpeg_cmd(args: &[String]) -> Result<(), String> {
-    let mut cmd = tokio::process::Command::new("ffmpeg");
+    let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
     cmd.args(args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -352,7 +352,7 @@ async fn run_ffmpeg_with_progress(
         full_args.extend(rest.iter().cloned());
     }
 
-    let mut cmd = tokio::process::Command::new("ffmpeg");
+    let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
     cmd.args(&full_args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
@@ -1155,7 +1155,7 @@ mod tests {
             .await
             .unwrap();
 
-            let mut probe = tokio::process::Command::new("ffprobe");
+            let mut probe = tokio::process::Command::new(crate::tools::ffprobe());
             probe.args([
                 "-v",
                 "error",

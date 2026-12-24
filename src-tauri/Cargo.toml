@@ -1,6 +1,6 @@
 [package]
 name = "mercek"
-version = "0.4.0"
+version = "0.4.1"
 description = "Fast, native Windows 11 & Linux photo & video gallery, media player, and crop/trim studio"
 authors = ["Siren"]
 edition = "2021"

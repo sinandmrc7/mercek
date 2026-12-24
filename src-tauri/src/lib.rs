@@ -6,6 +6,7 @@ mod protocol;
 mod similar;
 mod single_instance;
 mod thumbs;
+mod tools;
 mod updater;
 
 use editor::{
@@ -699,7 +700,7 @@ fn unregister_default_app() -> Result<(), String> {
 
 #[tauri::command]
 fn check_ffmpeg_available() -> bool {
-    let mut cmd = std::process::Command::new("ffmpeg");
+    let mut cmd = std::process::Command::new(crate::tools::ffmpeg());
     cmd.arg("-version")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

@@ -2583,3 +2583,15 @@ input[type='range'].vizor-range:focus-visible {
 .info-swatch:focus-visible {
   flex-grow: 1.7;
 }
+
+/* Önizlemesi çıkarılamayan dosya: kırık resim yerine sade bir işaret */
+.thumb-missing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+}
