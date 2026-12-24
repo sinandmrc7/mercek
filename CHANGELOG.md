@@ -3,6 +3,25 @@
 All notable changes to Mercek are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-24
+
+### Added
+- **In-app updates:** Settings → Updates downloads the new version from GitHub, checks it against `SHA256SUMS.txt`, replaces the program and reopens the file you were looking at. If a step fails, the version you had stays in place. The `.deb` package opens the download page instead.
+- **Daily version check:** Mercek reads the latest version number from GitHub once a day. It can be turned off in Settings.
+- **Near-duplicates:** A new "Similar" filter in Grid groups burst shots and resized copies. The largest file in each group stays out of the selection.
+- **Trim to a size:** Save a video copy that stays under 10, 16, 25 or 50 MB. Resolution is lowered only when needed.
+- **Photo colours:** The Info panel shows six main colours; click one to copy it.
+- **Resume:** Videos longer than a minute continue where you left them, with a button to start over.
+
+### Fixed
+- "Save Copy" no longer overwrites a copy you saved earlier; it adds a number to the name.
+- Export paths on Linux used the wrong separator in some cases.
+- The filmstrip could push the whole window sideways while scrolling to the active file.
+- Video progress labels were always in Turkish, even with the interface in English.
+
+### Notes
+- 0.3.0 and earlier have no updater: install 0.4.0 once by hand, later versions arrive from inside the app.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added

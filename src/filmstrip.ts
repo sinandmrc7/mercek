@@ -57,7 +57,11 @@ export class Filmstrip {
     const target = this.buttons[index];
     if (target) {
       target.classList.add('is-active');
-      target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      // scrollIntoView üst kapsayıcıları da kaydırabildiği için yalnız şerit kaydırılır
+      this.el.scrollTo({
+        left: target.offsetLeft - (this.el.clientWidth - target.offsetWidth) / 2,
+        behavior: 'smooth',
+      });
     }
   }
 }

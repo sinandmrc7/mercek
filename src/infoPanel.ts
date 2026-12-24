@@ -1,6 +1,7 @@
 import { getMediaDetails, moveToTrash, revealInExplorer } from './api';
 import { getLang, t } from './i18n';
 import { ICONS } from './icons';
+import { paletteFor } from './palette';
 import type { ExifData, MediaDetails, MediaItem } from './types';
 
 export function formatBytes(bytes: number): string {
@@ -51,12 +52,16 @@ export class InfoPanel {
   private onTrash: (item: MediaItem) => Promise<void>;
   private activeItem: MediaItem | null = null;
   private lastDetails: MediaDetails | null = null;
+  private palette: { path: string; colors: string[] } | null = null;
+  private onToast: (msg: string) => void;
 
   constructor(
     root: HTMLElement,
     onClose: () => void,
     onTrash: (item: MediaItem) => Promise<void>,
+    onToast: (msg: string) => void,
   ) {
+    this.onToast = onToast;
     this.el = root;
     this.onTrash = onTrash;
     this.el.innerHTML = `
@@ -132,6 +137,7 @@ export class InfoPanel {
     this.currentPath = item.path;
     const req = ++this.requestId;
     this.renderBasic(item);
+    void this.loadPalette(item.path);
 
     try {
       const details = await getMediaDetails(item.path);
@@ -141,6 +147,51 @@ export class InfoPanel {
     } catch {
       // Keep basic metadata
     }
+  }
+
+  private async loadPalette(path: string): Promise<void> {
+    if (this.palette?.path !== path) {
+      this.palette = null;
+      try {
+        const colors = await paletteFor(path);
+        if (this.currentPath !== path) return;
+        this.palette = { path, colors };
+      } catch {
+        return;
+      }
+    }
+    this.renderPalette();
+  }
+
+  private renderPalette(): void {
+    this.contentEl.querySelector('.info-palette')?.remove();
+    if (!this.palette || this.palette.path !== this.currentPath || !this.palette.colors.length) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'info-palette';
+    const title = document.createElement('div');
+    title.className = 'info-palette-title';
+    title.textContent = t('info.palette');
+    const row = document.createElement('div');
+    row.className = 'info-palette-row';
+    for (const hex of this.palette.colors) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'info-swatch';
+      btn.style.background = hex;
+      btn.title = t('info.paletteCopy', { hex });
+      btn.setAttribute('aria-label', btn.title);
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(hex);
+          this.onToast(t('toast.colorCopied', { hex }));
+        } catch {
+          this.onToast(t('toast.colorCopyFailed'));
+        }
+      });
+      row.appendChild(btn);
+    }
+    wrap.append(title, row);
+    this.contentEl.querySelector('.info-badge-row')?.after(wrap);
   }
 
   private renderBasic(item: MediaItem): void {
@@ -159,6 +210,7 @@ export class InfoPanel {
         <div><dt>${t('info.path')}</dt><dd class="mono-path">${formatReadablePath(item.path)}</dd></div>
       </dl>
     `;
+    this.renderPalette();
   }
 
   private buildExifRows(exif: ExifData | null | undefined): string {
@@ -204,6 +256,7 @@ export class InfoPanel {
         <div><dt>${t('info.path')}</dt><dd class="mono-path">${formatReadablePath(d.path)}</dd></div>
       </dl>
     `;
+    this.renderPalette();
   }
 
   public async trashDirect(path: string): Promise<void> {

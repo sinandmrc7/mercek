@@ -3,8 +3,10 @@ mod editor;
 mod exif;
 mod media;
 mod protocol;
+mod similar;
 mod single_instance;
 mod thumbs;
+mod updater;
 
 use editor::{
     export_edited_image, export_edited_video, generate_video_strip, rename_media_file,
@@ -710,6 +712,65 @@ fn check_ffmpeg_available() -> bool {
     cmd.status().is_ok_and(|s| s.success())
 }
 
+#[tauri::command]
+async fn check_for_update(app: tauri::AppHandle) -> Result<updater::UpdateInfo, String> {
+    updater::check(&app.package_info().version.to_string()).await
+}
+
+/// Güncellemeyi kurar ve uygulamayı aynı dosyayla yeniden başlatır.
+#[tauri::command]
+async fn install_update(
+    app: tauri::AppHandle,
+    reopen: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    if state.export_cancel.is_running() {
+        return Err("exporting".to_string());
+    }
+    let current = app.package_info().version.to_string();
+    let target = updater::install(&app, &current).await?;
+    // Kilit kalkınca yeni süreç bu pencereye yönlenmek yerine kendi penceresini açar.
+    single_instance::release_lock();
+    updater::relaunch(&target, reopen.as_deref())?;
+    app.exit(0);
+    Ok(())
+}
+
+/// Klasördeki benzer fotoğrafları gruplar; her grubun ilk öğesi en büyük olandır.
+#[tauri::command]
+async fn find_similar_photos(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<Vec<String>>, String> {
+    let photos: Vec<PathBuf> = paths
+        .into_iter()
+        .map(PathBuf::from)
+        .filter(|p| {
+            state.allowed_roots.is_path_allowed(p)
+                && matches!(classify_extension(p), Some((MediaKind::Image, ext)) if ext != "svg" && ext != "avif")
+        })
+        .collect();
+    let total = photos.len();
+    let mut prints = Vec::with_capacity(total);
+    for chunk in photos.chunks(8) {
+        let tasks: Vec<_> = chunk
+            .iter()
+            .map(|p| tokio::spawn(similar::fingerprint(p.clone(), state.thumb_sem.clone())))
+            .collect();
+        for task in tasks {
+            if let Ok(Some(print)) = task.await {
+                prints.push(print);
+            }
+        }
+        let done = prints.len();
+        let _ = app.emit("mercek://similar-progress", similar::SimilarProgress { done, total });
+    }
+    tokio::task::spawn_blocking(move || similar::group_similar(&prints))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 type FolderSnapshot = (PathBuf, Vec<(String, u64, u64)>);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -718,9 +779,11 @@ pub fn run() {
         .skip(1)
         .find(|a| !a.starts_with('-'))
         .map(|a| normalize_cli_target(&a));
-    if single_instance::try_forward_to_existing(initial_arg.as_deref()) {
+    let after_update = std::env::args().any(|a| a == updater::AFTER_UPDATE_FLAG);
+    if !after_update && single_instance::try_forward_to_existing(initial_arg.as_deref()) {
         return;
     }
+    updater::cleanup_after_update();
 
     let allowed_roots = AllowedRoots::new();
     let thumb_sem = Arc::new(Semaphore::new(4));
@@ -821,7 +884,10 @@ pub fn run() {
             get_default_app_status,
             register_default_app,
             unregister_default_app,
-            check_ffmpeg_available
+            check_ffmpeg_available,
+            check_for_update,
+            install_update,
+            find_similar_photos
         ])
         .run(tauri::generate_context!())
         .expect("Mercek başlatılırken hata oluştu");

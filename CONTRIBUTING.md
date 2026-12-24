@@ -31,7 +31,7 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 
 ## Guidelines
 
-- **Design principles:** Keep the main media viewer stage clean and keyboard-first (no unnecessary permanent buttons), and maintain zero telemetry (no analytics, background network calls, or external crash reporting).
+- **Design principles:** Keep the main media viewer stage clean and keyboard-first (no unnecessary permanent buttons), and maintain zero telemetry (no analytics, no crash reporting, and no network calls beyond the version check and user-requested updates).
 - **Keep changes focused:** One clear fix or feature per pull request.
 - **Documentation & localization:** Update `README.md`, `README.tr.md`, `docs/`, and `src/i18n.ts` when changing user-facing features or shortcuts.
 - **Dependencies:** Avoid adding new crates or npm packages when standard APIs or existing dependencies suffice.

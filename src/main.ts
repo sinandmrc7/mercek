@@ -29,10 +29,18 @@ import { FloatingMenu, type MenuEntry } from './contextMenu';
 import { MediaEditor } from './editorOverlay';
 import { Filmstrip } from './filmstrip';
 import { GridView } from './grid';
-import { getLangPref, onLangChange, setLangPref, t, type LangPref } from './i18n';
+import { exportLabel, getLangPref, onLangChange, percent, setLangPref, t, type LangPref } from './i18n';
 import { ICONS } from './icons';
 import { formatDuration, InfoPanel } from './infoPanel';
-import type { ExportProgress, FolderChangedEvent, MediaItem, SortMode, ViewMode } from './types';
+import type {
+  ExportProgress,
+  FolderChangedEvent,
+  MediaItem,
+  SimilarProgress,
+  SortMode,
+  ViewMode,
+} from './types';
+import { UpdatePanel } from './updatePanel';
 import { MediaViewer } from './viewer';
 
 const appWindow = getCurrentWindow();
@@ -171,6 +179,7 @@ root.innerHTML = `
               <button type="button" class="filter-pill is-active" data-filter="all">${t('grid.all')}</button>
               <button type="button" class="filter-pill" data-filter="image">${t('grid.image')}</button>
               <button type="button" class="filter-pill" data-filter="video">${t('grid.video')}</button>
+              <button type="button" class="filter-pill" data-filter="similar" title="${t('similar.title')}">${t('similar.filter')}</button>
               <span style="margin-left: 8px; color: var(--text-dim); font-variant-numeric: tabular-nums;" id="grid-count"></span>
             </div>
             <div class="grid-right-tools">
@@ -277,7 +286,7 @@ root.innerHTML = `
     </div>
 
     <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-      <div class="modal-card settings-card glass-menu">
+      <div class="modal-card settings-card glass-menu scroller">
         <div class="modal-head">
           <span class="info-title" id="settings-modal-title" data-i18n="settings.title">${t('settings.title')}</span>
           <button type="button" class="ui-btn" id="settings-close-btn" data-i18n-title="shortcuts.close" title="${t('shortcuts.close')}">${ICONS.close}</button>
@@ -339,8 +348,37 @@ root.innerHTML = `
           </div>
         </div>
 
+        <div class="settings-section">
+          <div class="settings-section-head">
+            <span class="settings-section-title" data-i18n="update.title">${t('update.title')}</span>
+            <span class="settings-status-pill" id="settings-update-badge" role="status"></span>
+          </div>
+          <p class="settings-hint" id="settings-update-hint"></p>
+          <ul class="settings-notes is-hidden" id="settings-update-notes"></ul>
+          <div class="settings-btn-row">
+            <button type="button" class="action-btn" id="settings-update-btn">${ICONS.refresh}<span></span></button>
+            <button type="button" class="action-btn is-hidden" id="settings-update-page-btn">${ICONS.external}<span data-i18n="update.pageBtn">${t('update.pageBtn')}</span></button>
+          </div>
+          <div class="is-hidden" id="settings-update-progress">
+            <div class="export-progress-head">
+              <span id="settings-update-progress-label"></span>
+              <span id="settings-update-progress-pct">${percent(0)}</span>
+            </div>
+            <div class="export-progress-track"><div class="export-progress-fill" id="settings-update-progress-fill"></div></div>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-label" data-i18n="update.autoLabel">${t('update.autoLabel')}</div>
+              <div class="settings-hint" data-i18n="update.autoHint">${t('update.autoHint')}</div>
+            </div>
+            <button type="button" role="switch" class="settings-switch" id="settings-update-auto-switch" aria-checked="true" data-i18n-aria="update.autoLabel" aria-label="${t('update.autoLabel')}">
+              <span class="settings-switch-thumb"></span>
+            </button>
+          </div>
+        </div>
+
         <div class="settings-footer">
-          <span class="settings-version" id="settings-version">Mercek v0.3.0</span>
+          <span class="settings-version" id="settings-version">Mercek</span>
           <button type="button" class="aspect-pill" id="settings-shortcuts-btn" data-i18n="settings.shortcutsBtn">${t('settings.shortcutsBtn')}</button>
         </div>
       </div>
@@ -367,7 +405,7 @@ root.innerHTML = `
       <div class="export-progress-head">
         <span id="ep-label">${t('toast.exportVideoDefault')}</span>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="ep-pct">%0</span>
+          <span id="ep-pct">${percent(0)}</span>
           <button type="button" class="aspect-pill" id="ep-abort-btn" data-i18n="editor.abort">${t('editor.abort')}</button>
         </div>
       </div>
@@ -820,6 +858,10 @@ const grid = new GridView(gridPanelEl, {
   onBatchMove: () => void transferSelectedItems('move'),
   onBatchCopy: () => void transferSelectedItems('copy'),
   onCompareSelected: () => openCompare(),
+  onSelectPaths: (paths) => {
+    paths.forEach((p) => selectedPaths.add(p));
+    syncSelectionUi();
+  },
 });
 
 const filmstrip = new Filmstrip(filmstripEl, (idx) => {
@@ -836,7 +878,18 @@ const infoPanel = new InfoPanel(
   async (item) => {
     await trashItem(item);
   },
+  showToast,
 );
+
+const updatePanel = new UpdatePanel(settingsModalEl, {
+  onToast: showToast,
+  onOpenSettings: () => toggleSettings(true),
+  onBadge: (visible) => settingsToggleBtn.classList.toggle('has-update', visible),
+  getOpenPath: () => {
+    viewer.rememberPosition();
+    return items[currentIndex]?.path ?? currentFolder;
+  },
+});
 
 function stopSlideshow(silent = false): void {
   if (!slideshowActive) return;
@@ -1731,6 +1784,7 @@ function applyAllLanguage(): void {
   grid.applyLanguage();
   infoPanel.applyLanguage();
   compare.applyLanguage();
+  updatePanel.applyLanguage();
 }
 
 function toggleSettings(force?: boolean): void {
@@ -1899,6 +1953,7 @@ function bindEvents(): void {
   appShellEl.addEventListener('pointermove', resetIdleTimer);
   appShellEl.addEventListener('pointerdown', resetIdleTimer);
 
+  window.addEventListener('pagehide', () => viewer.rememberPosition());
   window.addEventListener('blur', () => {
     viewer.setLoupeActive(false);
   });
@@ -2304,6 +2359,9 @@ async function bootstrap(): Promise<void> {
       void handleFolderChanged(event.payload);
     }
   });
+  await listen<SimilarProgress>('mercek://similar-progress', (event) => {
+    grid.showSimilarProgress(event.payload.done, event.payload.total);
+  });
   await listen<ExportProgress>('mercek://export-progress', (event) => {
     const p = event.payload;
     if (editor.isOpen()) {
@@ -2314,8 +2372,8 @@ async function bootstrap(): Promise<void> {
     window.clearTimeout(exportPillHideTimer);
     exportPillEl.classList.remove('is-hidden');
     const pct = Math.max(0, Math.min(100, Math.round(p.percent)));
-    epLabelEl.textContent = `${p.label}… ${formatDuration(p.currentSecs)} / ${formatDuration(p.totalSecs)}`;
-    epPctEl.textContent = `%${pct}`;
+    epLabelEl.textContent = `${exportLabel(p.label)}… ${formatDuration(p.currentSecs)} / ${formatDuration(p.totalSecs)}`;
+    epPctEl.textContent = percent(pct);
     epFillEl.style.width = `${p.percent.toFixed(1)}%`;
     if (p.percent >= 99.9) {
       exportPillHideTimer = window.setTimeout(() => {
@@ -2327,6 +2385,7 @@ async function bootstrap(): Promise<void> {
   if (initial) {
     await loadTarget(initial, true);
   }
+  await updatePanel.start();
 }
 
 void bootstrap();

@@ -8,9 +8,10 @@ import {
   saveFramePng,
 } from './api';
 import { AdaptiveGlassEngine } from './glassEngine';
-import { t } from './i18n';
+import { percent, t } from './i18n';
 import { ICONS } from './icons';
 import { formatBytes, formatDuration } from './infoPanel';
+import { loadPosition, resumeKey, savePosition } from './resume';
 import type { MediaItem } from './types';
 
 const SPEED_STEPS = [0.5, 1, 1.25, 1.5, 2];
@@ -24,7 +25,7 @@ function syncRangeVars(slider: HTMLInputElement): void {
 
 export interface ViewerCallbacks {
   onZoomChange: (zoomLabel: string | null) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, action?: { label: string; onClick: () => void }, ms?: number) => void;
   onUserActivity: () => void;
   onOpenCrop: () => void;
   onVideoEnded: () => void;
@@ -107,6 +108,7 @@ export class MediaViewer {
   private pointerY = window.innerHeight / 2;
   private loupeRaf = 0;
   private lastCopyAt = 0;
+  private lastResumeSaveAt = 0;
 
   constructor(stageEl: HTMLElement, shellEl: HTMLElement, cb: ViewerCallbacks) {
     this.cb = cb;
@@ -263,7 +265,29 @@ export class MediaViewer {
     }
   }
 
+  /** Uzun videolarda kalınan yeri saklar. */
+  public rememberPosition(): void {
+    const item = this.activeItem;
+    if (item?.kind !== 'video' || !this.videoEl.hasAttribute('src')) return;
+    savePosition(resumeKey(item.path, item.size), this.videoEl.currentTime, this.videoEl.duration);
+  }
+
+  private resumePosition(): void {
+    const item = this.activeItem;
+    if (item?.kind !== 'video') return;
+    const at = loadPosition(resumeKey(item.path, item.size), this.videoEl.duration);
+    if (at == null) return;
+    this.videoEl.currentTime = at;
+    this.cb.onToast(t('resume.from', { time: formatDuration(at) }), {
+      label: t('resume.restart'),
+      onClick: () => {
+        if (this.activeItem === item) this.videoEl.currentTime = 0;
+      },
+    });
+  }
+
   public releaseMedia(): void {
+    this.rememberPosition();
     this.scrubberPreviewEl.classList.remove('is-visible');
     window.clearTimeout(this.previewSeekTimer);
     this.pendingPreviewTime = null;
@@ -877,9 +901,15 @@ export class MediaViewer {
         this.syncPreviewCanvasSize(this.videoEl.videoWidth, this.videoEl.videoHeight);
         this.updateStageMeta(this.videoEl.videoWidth, this.videoEl.videoHeight);
       }
+      this.resumePosition();
     });
 
     this.videoEl.addEventListener('timeupdate', () => {
+      const now = performance.now();
+      if (now - this.lastResumeSaveAt > 5000) {
+        this.lastResumeSaveAt = now;
+        this.rememberPosition();
+      }
       if (!this.isSeeking) {
         const cur = this.videoEl.currentTime;
         const dur = this.videoEl.duration;
@@ -1045,7 +1075,7 @@ export class MediaViewer {
   private syncAudioUi(): void {
     const effective = this.savedMuted ? 0 : this.savedVolume;
     this.volSlider.value = String(effective);
-    this.volSlider.setAttribute('aria-valuetext', `%${Math.round(effective * 100)}`);
+    this.volSlider.setAttribute('aria-valuetext', percent(Math.round(effective * 100)));
     syncRangeVars(this.volSlider);
     this.muteBtn.innerHTML =
       this.savedMuted || effective === 0 ? ICONS.volumeMute : ICONS.volumeHigh;
@@ -1058,7 +1088,7 @@ export class MediaViewer {
     const pct = this.savedMuted ? 0 : Math.round(this.savedVolume * 100);
     this.volumeHudIconEl.innerHTML = pct === 0 ? ICONS.volumeMute : ICONS.volumeHigh;
     this.volumeHudFillEl.style.width = `${pct}%`;
-    this.volumeHudPctEl.textContent = `%${pct}`;
+    this.volumeHudPctEl.textContent = percent(pct);
     this.volumeHudEl.classList.remove('is-hidden');
     window.clearTimeout(this.volumeHudTimer);
     this.volumeHudTimer = window.setTimeout(() => {

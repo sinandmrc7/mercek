@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { t } from './i18n';
 import type {
   FolderPayload,
@@ -7,6 +8,7 @@ import type {
   MediaDetails,
   MediaKind,
   SortMode,
+  UpdateInfo,
   VideoEditRequest,
   VideoStripPayload,
 } from './types';
@@ -28,6 +30,24 @@ export function mediaUrl(path: string): string {
 
 export function thumbUrl(path: string): string {
   return `${protocolOrigin}/thumb?path=${encodeURIComponent(path)}`;
+}
+
+export async function checkForUpdate(): Promise<UpdateInfo> {
+  return invoke<UpdateInfo>('check_for_update');
+}
+
+/** Başarılı olursa uygulama yeni sürümle yeniden başlar, bu çağrı geri dönmez. */
+export async function installUpdate(reopen: string | null): Promise<void> {
+  return invoke<void>('install_update', { reopen });
+}
+
+export async function openReleasePage(): Promise<void> {
+  await openUrl('https://github.com/sinandmrc7/mercek/releases/latest');
+}
+
+export async function findSimilarPhotos(paths: string[]): Promise<string[][]> {
+  if (paths.length < 2) return [];
+  return invoke<string[][]>('find_similar_photos', { paths });
 }
 
 export async function getInitialTarget(): Promise<string | null> {

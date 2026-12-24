@@ -303,6 +303,56 @@ const TR = {
   'toast.moved': '{count} dosya taşındı',
   'toast.copied': '{count} dosya kopyalandı',
   'toast.nothingMoved': 'Seçilen dosyalar zaten bu klasörde',
+
+  'update.title': 'Güncelleme',
+  'update.hint': "Yeni sürümler GitHub'dan indirilir, SHA-256 ile doğrulanıp kurulur.",
+  'update.hintInstall': '{current} → {latest} ({size}). Kurulum bitince Mercek açık dosyanla yeniden başlar.',
+  'update.hintManual': '{latest} sürümü çıktı. Bu kurulum türü indirme sayfasından güncellenir.',
+  'update.notChecked': 'Denetlenmedi',
+  'update.upToDate': 'Güncel',
+  'update.available': 'Yeni sürüm var',
+  'update.failed': 'Tamamlanamadı',
+  'update.checkBtn': 'Güncellemeleri Denetle',
+  'update.installBtn': 'Güncelle ve Yeniden Başlat',
+  'update.pageBtn': 'İndirme Sayfası',
+  'update.retryBtn': 'Yeniden Dene',
+  'update.downloading': 'İndiriliyor…',
+  'update.verifying': 'Doğrulanıyor…',
+  'update.installing': 'Kuruluyor…',
+  'update.autoLabel': 'Günde bir kez kendiliğinden denetle',
+  'update.autoHint': "Yalnız GitHub'daki sürüm numarasına bakar, hiçbir bilgi göndermez.",
+  'update.toastAvailable': 'Mercek {version} hazır',
+  'update.show': 'Göster',
+  'update.updated': 'Mercek {version} sürümüne güncellendi',
+  'update.whatsNew': 'Neler yeni',
+  'update.errNetwork': "GitHub'a ulaşılamadı. Bağlantını denetleyip yeniden dene.",
+  'update.errChecksum': 'İndirilen dosya doğrulanamadı, kurulmadı. Mevcut sürüm yerinde duruyor.',
+  'update.errReadonly': 'Mercek klasörüne yazılamadı. Yeni sürümü indirme sayfasından kurabilirsin.',
+  'update.errExporting': 'Bir video dışa aktarılıyor. Bitince yeniden dene.',
+  'update.errUnsupported': 'Bu kurulum yerinde güncellenemiyor. İndirme sayfasını kullan.',
+  'update.errRestart': 'Yeni sürüm kuruldu ama açılamadı. Mercek uygulamasını kapatıp yeniden aç.',
+
+  'similar.filter': 'Benzerler',
+  'similar.title': 'Birbirine benzeyen fotoğrafları grupla',
+  'similar.scanning': 'Karşılaştırılıyor… {done} / {total}',
+  'similar.count': '{groups} grup',
+  'similar.countOne': '1 grup',
+  'similar.none': 'Bu klasörde birbirine benzeyen fotoğraf yok',
+  'similar.best': 'En büyük',
+  'similar.groupCount': '{count} benzer fotoğraf',
+  'similar.pickGroup': 'Fazlaları Seç',
+  'similar.pickAll': 'Tüm Fazlaları Seç',
+  'similar.pickHint': 'Her grupta en büyük dosya dışarıda kalır. Silmeden önce seçimi gözden geçir.',
+
+  'editor.targetSize': 'En fazla',
+  'editor.targetTitle': 'Çıktıyı bu boyuta sığdır (yeniden kodlanır)',
+  'editor.targetNote': 'Çözünürlük gerekirse düşürülür',
+
+  'resume.from': '{time} konumundan sürüyor',
+  'resume.restart': 'Baştan Başlat',
+
+  'info.palette': 'Renkler',
+  'info.paletteCopy': '{hex} kopyala',
 } as const;
 
 export type TranslationKey = keyof typeof TR;
@@ -607,6 +657,56 @@ const EN: Record<TranslationKey, string> = {
   'toast.moved': '{count} files moved',
   'toast.copied': '{count} files copied',
   'toast.nothingMoved': 'Selected files are already in this folder',
+
+  'update.title': 'Updates',
+  'update.hint': 'New versions are downloaded from GitHub, verified with SHA-256, then installed.',
+  'update.hintInstall': '{current} → {latest} ({size}). Mercek restarts with your open file when done.',
+  'update.hintManual': 'Version {latest} is out. This install type updates from the download page.',
+  'update.notChecked': 'Not checked',
+  'update.upToDate': 'Up to date',
+  'update.available': 'Update available',
+  'update.failed': 'Not completed',
+  'update.checkBtn': 'Check for Updates',
+  'update.installBtn': 'Update and Restart',
+  'update.pageBtn': 'Download Page',
+  'update.retryBtn': 'Try Again',
+  'update.downloading': 'Downloading…',
+  'update.verifying': 'Verifying…',
+  'update.installing': 'Installing…',
+  'update.autoLabel': 'Check automatically once a day',
+  'update.autoHint': 'Only reads the version number on GitHub. Nothing is sent.',
+  'update.toastAvailable': 'Mercek {version} is ready',
+  'update.show': 'Show',
+  'update.updated': 'Updated to Mercek {version}',
+  'update.whatsNew': "What's new",
+  'update.errNetwork': "Couldn't reach GitHub. Check your connection and try again.",
+  'update.errChecksum': "The download couldn't be verified, so it wasn't installed. Your current version is untouched.",
+  'update.errReadonly': "Couldn't write to the Mercek folder. You can install from the download page.",
+  'update.errExporting': 'A video is being exported. Try again when it finishes.',
+  'update.errUnsupported': "This install can't update in place. Use the download page.",
+  'update.errRestart': "The new version is installed but didn't open. Close Mercek and open it again.",
+
+  'similar.filter': 'Similar',
+  'similar.title': 'Group photos that look alike',
+  'similar.scanning': 'Comparing… {done} / {total}',
+  'similar.count': '{groups} groups',
+  'similar.countOne': '1 group',
+  'similar.none': 'No look-alike photos in this folder',
+  'similar.best': 'Largest',
+  'similar.groupCount': '{count} similar photos',
+  'similar.pickGroup': 'Select Extras',
+  'similar.pickAll': 'Select All Extras',
+  'similar.pickHint': 'The largest file in each group is left out. Review the selection before deleting.',
+
+  'editor.targetSize': 'Max size',
+  'editor.targetTitle': 'Fit the output into this size (re-encodes)',
+  'editor.targetNote': 'Resolution drops only if needed',
+
+  'resume.from': 'Resumed at {time}',
+  'resume.restart': 'Start Over',
+
+  'info.palette': 'Colors',
+  'info.paletteCopy': 'Copy {hex}',
 };
 
 let currentPref: LangPref = loadPref();
@@ -667,3 +767,21 @@ export function t(key: TranslationKey, vars?: Record<string, string | number>): 
 }
 
 document.documentElement.lang = getLang();
+
+/** Dışa aktarma aşamaları Rust tarafından Türkçe gelir; İngilizce arayüzde karşılığı gösterilir. */
+const EXPORT_LABELS_EN: Record<string, string> = {
+  'Video kırpılıyor': 'Cropping video',
+  'Video kesiliyor': 'Trimming video',
+  'Video kaydediliyor': 'Saving video',
+  'Video inceleniyor': 'Analyzing video',
+  'Video sığdırılıyor': 'Fitting video',
+};
+
+export function exportLabel(label: string): string {
+  return getLang() === 'tr' ? label : (EXPORT_LABELS_EN[label] ?? label);
+}
+
+/** Yüzde işareti Türkçede başta, İngilizcede sonda durur. */
+export function percent(value: number): string {
+  return getLang() === 'tr' ? `%${value}` : `${value}%`;
+}

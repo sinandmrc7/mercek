@@ -32,6 +32,10 @@ impl ExportCancelState {
         }
     }
 
+    pub fn is_running(&self) -> bool {
+        self.active_pid.lock().is_ok_and(|g| g.is_some())
+    }
+
     pub fn is_cancelled(&self) -> bool {
         self.cancelled.load(Ordering::SeqCst)
     }
@@ -94,6 +98,9 @@ pub struct ImageEditRequest {
     pub flip_h: bool,
     pub flip_v: bool,
     pub crop: Option<CropRect>,
+    /// Hedefte aynı adda dosya varsa üzerine yazmak yerine numaralı ad kullan.
+    #[serde(default)]
+    pub keep_existing: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -107,6 +114,11 @@ pub struct VideoEditRequest {
     pub lossless: bool,
     #[serde(default)]
     pub mute_audio: bool,
+    #[serde(default)]
+    pub keep_existing: bool,
+    /// Çıktının sığması gereken boyut (MB); verilirse iki geçişli kodlanır.
+    #[serde(default)]
+    pub target_mb: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -173,6 +185,19 @@ fn apply_image_transforms(
     img
 }
 
+fn resolve_output_path(raw: &str, keep_existing: bool) -> PathBuf {
+    let wanted = PathBuf::from(raw);
+    if !keep_existing || !wanted.exists() {
+        return wanted;
+    }
+    let stem = wanted.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let ext = wanted.extension().unwrap_or_default().to_string_lossy().into_owned();
+    (2..10_000)
+        .map(|n| wanted.with_file_name(format!("{}_{}.{}", stem, n, ext)))
+        .find(|p| !p.exists())
+        .unwrap_or(wanted)
+}
+
 fn atomic_replace_file(tmp: &Path, dest: &Path) -> Result<(), String> {
     if dest.exists() {
         fs::remove_file(dest).map_err(|e| format!("Hedef dosya güncellenemedi: {}", e))?;
@@ -188,7 +213,7 @@ pub fn export_edited_image(
     if !allowed_roots.is_path_allowed(&src) {
         return Err("Kaynak dosyaya erişim izni yok".to_string());
     }
-    let dst = PathBuf::from(&req.output_path);
+    let dst = resolve_output_path(&req.output_path, req.keep_existing);
     let dst_parent = dst
         .parent()
         .ok_or_else(|| "Geçersiz kayıt konumu".to_string())?;
@@ -429,6 +454,163 @@ async fn run_ffmpeg_with_progress(
     }
 }
 
+struct FitJob<'a> {
+    src: &'a Path,
+    tmp: &'a Path,
+    start: Option<f64>,
+    duration: Option<f64>,
+    total_secs: f64,
+    crop: Option<CropRect>,
+    mute_audio: bool,
+    target_bytes: u64,
+}
+
+#[derive(Debug, PartialEq)]
+struct FitPlan {
+    video_kbps: u32,
+    audio_kbps: u32,
+    /// Kısa kenarın üst sınırı; `None` ise çözünürlük korunur.
+    max_short_side: Option<u32>,
+}
+
+/// Hedef boyut ve süreden bit hızlarını seçer. Kaynağın kendi hızından fazlası istenmez.
+fn plan_fit(target_bytes: u64, secs: f64, mute: bool, source_kbps: Option<f64>) -> Option<FitPlan> {
+    // %4 pay: kapsayıcı yükü ve kodlayıcının küçük sapması.
+    let total_kbps = target_bytes as f64 * 8.0 / 1000.0 / secs.max(0.1) * 0.96;
+    let audio_kbps = match (mute, total_kbps) {
+        (true, _) => 0,
+        (_, t) if t >= 1200.0 => 128,
+        (_, t) if t >= 500.0 => 96,
+        _ => 48,
+    };
+    let mut video = total_kbps - f64::from(audio_kbps);
+    if video < 90.0 {
+        return None;
+    }
+    if let Some(src) = source_kbps.filter(|s| *s > 0.0) {
+        video = video.min((src * 1.15).max(90.0));
+    }
+    let max_short_side = match video {
+        v if v >= 3500.0 => None,
+        v if v >= 1800.0 => Some(1080),
+        v if v >= 800.0 => Some(720),
+        v if v >= 350.0 => Some(480),
+        _ => Some(360),
+    };
+    Some(FitPlan {
+        video_kbps: video as u32,
+        audio_kbps,
+        max_short_side,
+    })
+}
+
+async fn encode_to_size(
+    job: &FitJob<'_>,
+    progress_ctx: Option<(&AppHandle, &ExportCancelState)>,
+) -> Result<(), String> {
+    let is_h264_container = job
+        .tmp
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| matches!(e, "mp4" | "mov" | "m4v" | "mkv"));
+    if !is_h264_container {
+        return Err("Hedef boyut yalnız MP4, MOV, M4V ve MKV çıktısında kullanılabilir".to_string());
+    }
+
+    let full_secs = probe_video_meta(job.src).await.duration_secs;
+    let source_kbps = match (fs::metadata(job.src), full_secs) {
+        (Ok(m), Some(d)) if d > 0.1 => Some(m.len() as f64 * 8.0 / 1000.0 / d),
+        _ => None,
+    };
+    let mut budget = job.target_bytes;
+    let log = std::env::temp_dir().join(format!("mercek_2pass_{}", std::process::id()));
+    let log_str = log.to_string_lossy().into_owned();
+
+    let mut result = Err("Video hedef boyuta sığdırılamadı".to_string());
+    // Kısa ve hareketli videolar ilk denemede hedefi aşabilir; aşım oranında kısıp yineler.
+    for _ in 0..3 {
+        let Some(plan) = plan_fit(budget, job.total_secs, job.mute_audio, source_kbps) else {
+            result = Err("Video bu boyut için çok uzun; daha kısa kesin ya da boyutu büyütün".to_string());
+            break;
+        };
+        if let Err(e) = run_two_pass(job, &plan, &log_str, progress_ctx).await {
+            result = Err(e);
+            break;
+        }
+        let size = fs::metadata(job.tmp).map(|m| m.len()).unwrap_or(u64::MAX);
+        if size <= job.target_bytes {
+            result = Ok(());
+            break;
+        }
+        budget = (budget as f64 * job.target_bytes as f64 / size as f64 * 0.95) as u64;
+    }
+
+    for suffix in ["-0.log", "-0.log.mbtree", "-0.log.temp", "-0.log.mbtree.temp"] {
+        let _ = fs::remove_file(format!("{}{}", log_str, suffix));
+    }
+    result
+}
+
+async fn run_two_pass(
+    job: &FitJob<'_>,
+    plan: &FitPlan,
+    log: &str,
+    progress_ctx: Option<(&AppHandle, &ExportCancelState)>,
+) -> Result<(), String> {
+    let mut filters = Vec::new();
+    if let Some(c) = job.crop {
+        filters.push(even_crop_filter(c));
+    }
+    filters.push(match plan.max_short_side {
+        Some(side) => format!(
+            "scale=w='if(gt(iw,ih),-2,min({side},iw))':h='if(gt(iw,ih),min({side},ih),-2)':flags=lanczos,scale='trunc(iw/2)*2':'trunc(ih/2)*2'"
+        ),
+        None => "scale='trunc(iw/2)*2':'trunc(ih/2)*2'".to_string(),
+    });
+
+    let mut base = vec!["-y".to_string()];
+    if let Some(s) = job.start {
+        base.extend(["-ss".to_string(), format!("{:.3}", s)]);
+    }
+    if let Some(d) = job.duration {
+        base.extend(["-t".to_string(), format!("{:.3}", d)]);
+    }
+    base.extend(["-i".to_string(), strip_verbatim_prefix(job.src).to_string_lossy().into_owned()]);
+    base.extend(["-vf".to_string(), filters.join(",")]);
+    base.extend(
+        [
+            "-c:v", "libx264", "-preset", "medium", "-pix_fmt", "yuv420p", "-b:v",
+        ]
+        .map(String::from),
+    );
+    base.push(format!("{}k", plan.video_kbps));
+    base.extend(["-passlogfile".to_string(), log.to_string()]);
+
+    for pass in 1..=2 {
+        let mut args = base.clone();
+        args.extend(["-pass".to_string(), pass.to_string()]);
+        if pass == 1 {
+            args.extend(["-an", "-f", "null"].map(String::from));
+            args.push(if cfg!(windows) { "NUL" } else { "/dev/null" }.to_string());
+        } else {
+            if job.mute_audio {
+                args.push("-an".to_string());
+            } else {
+                args.extend(["-c:a", "aac", "-ac", "2", "-b:a"].map(String::from));
+                args.push(format!("{}k", plan.audio_kbps));
+            }
+            if job.tmp.extension().is_some_and(|e| e != "mkv") {
+                args.extend(["-movflags", "+faststart"].map(String::from));
+            }
+            args.push(strip_verbatim_prefix(job.tmp).to_string_lossy().into_owned());
+        }
+        let label = if pass == 1 { "Video inceleniyor" } else { "Video sığdırılıyor" };
+        let pctx = progress_ctx.map(|(app, cs)| (app, job.total_secs, label, cs));
+        run_ffmpeg_with_progress(&args, pctx).await?;
+    }
+    Ok(())
+}
+
 pub async fn export_edited_video(
     req: VideoEditRequest,
     allowed_roots: &AllowedRoots,
@@ -438,7 +620,7 @@ pub async fn export_edited_video(
     if !allowed_roots.is_path_allowed(&src) {
         return Err("Kaynak videoya erişim izni yok".to_string());
     }
-    let dst = PathBuf::from(&req.output_path);
+    let dst = resolve_output_path(&req.output_path, req.keep_existing);
     let dst_parent = dst
         .parent()
         .ok_or_else(|| "Geçersiz kayıt konumu".to_string())?;
@@ -466,7 +648,13 @@ pub async fn export_edited_video(
         _ => None,
     };
 
-    if start.is_none() && end.is_none() && req.crop.is_none() && !req.mute_audio && src_ext == dst_ext {
+    if start.is_none()
+        && end.is_none()
+        && req.crop.is_none()
+        && !req.mute_audio
+        && req.target_mb.is_none()
+        && src_ext == dst_ext
+    {
         if !same_path_ci(&src, &dst) {
             tokio::fs::copy(&src, &dst)
                 .await
@@ -509,7 +697,22 @@ pub async fn export_edited_video(
         "Video kaydediliyor"
     };
 
-    if dst_ext == "gif" {
+    if let Some(target_mb) = req.target_mb {
+        let job = FitJob {
+            src: &src,
+            tmp: &tmp,
+            start,
+            duration,
+            total_secs,
+            crop: req.crop,
+            mute_audio: req.mute_audio,
+            target_bytes: u64::from(target_mb) * 1_000_000,
+        };
+        if let Err(e) = encode_to_size(&job, progress_ctx).await {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
+    } else if dst_ext == "gif" {
         let mut args = vec!["-y".to_string()];
         if let Some(s) = start {
             args.push("-ss".to_string());
@@ -811,6 +1014,7 @@ mod tests {
                     width: 60,
                     height: 40,
                 }),
+                keep_existing: false,
             },
             &roots,
         )
@@ -828,6 +1032,7 @@ mod tests {
                 flip_h: false,
                 flip_v: false,
                 crop: None,
+                keep_existing: false,
             },
             &roots,
         )
@@ -878,6 +1083,8 @@ mod tests {
                     }),
                     lossless: false,
                     mute_audio: false,
+                    keep_existing: false,
+                    target_mb: None,
                 },
                 &roots,
                 None,
@@ -939,6 +1146,8 @@ mod tests {
                     crop: None,
                     lossless: true,
                     mute_audio: true,
+                    keep_existing: false,
+                    target_mb: None,
                 },
                 &roots,
                 None,
@@ -966,6 +1175,84 @@ mod tests {
                 "Expected no audio stream after mute_audio export"
             );
 
+            let _ = fs::remove_dir_all(&dir);
+        });
+    }
+
+    #[test]
+    fn fit_plan_scales_down_and_rejects_impossible_targets() {
+        let roomy = plan_fit(50_000_000, 20.0, false, None).unwrap();
+        assert_eq!((roomy.audio_kbps, roomy.max_short_side), (128, None));
+        let tight = plan_fit(10_000_000, 120.0, false, None).unwrap();
+        assert_eq!((tight.audio_kbps, tight.max_short_side), (96, Some(480)));
+        assert!(plan_fit(10_000_000, 3600.0, false, None).is_none());
+        // Zaten küçük bir kaynak şişirilmez.
+        assert_eq!(plan_fit(50_000_000, 20.0, true, Some(1000.0)).unwrap().video_kbps, 1150);
+    }
+
+    #[test]
+    fn keep_existing_never_overwrites_an_earlier_copy() {
+        let dir = std::env::temp_dir().join("mercek_test_keep_existing");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let first = dir.join("clip_kesim.mp4");
+        let raw = first.to_string_lossy().into_owned();
+        assert_eq!(resolve_output_path(&raw, true), first);
+        fs::write(&first, b"1").unwrap();
+        assert_eq!(resolve_output_path(&raw, true), dir.join("clip_kesim_2.mp4"));
+        fs::write(dir.join("clip_kesim_2.mp4"), b"2").unwrap();
+        assert_eq!(resolve_output_path(&raw, true), dir.join("clip_kesim_3.mp4"));
+        assert_eq!(resolve_output_path(&raw, false), first);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn target_size_export_stays_under_the_limit() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let dir = std::env::temp_dir().join("mercek_test_vid_fit");
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let src = dir.join("noisy.mp4");
+            // Gürültülü görüntü zor sıkışır; kaynak hedefin çok üstünde olmalı.
+            let gen_args: Vec<String> = [
+                "-y", "-f", "lavfi", "-i",
+                "testsrc2=duration=6:size=1280x720:rate=30,noise=alls=40:allf=t",
+                "-f", "lavfi", "-i", "sine=frequency=440:duration=6",
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest",
+            ]
+            .map(String::from)
+            .into_iter()
+            .chain([src.to_string_lossy().into_owned()])
+            .collect();
+            run_ffmpeg_cmd(&gen_args).await.unwrap();
+            assert!(fs::metadata(&src).unwrap().len() > 4_000_000);
+
+            let roots = AllowedRoots::new();
+            roots.authorize_dir(&dir).unwrap();
+            let out = export_edited_video(
+                VideoEditRequest {
+                    source_path: src.to_string_lossy().into_owned(),
+                    output_path: dir.join("fit.mp4").to_string_lossy().into_owned(),
+                    start_secs: None,
+                    end_secs: None,
+                    crop: None,
+                    lossless: true,
+                    mute_audio: false,
+                    keep_existing: false,
+                    target_mb: Some(1),
+                },
+                &roots,
+                None,
+            )
+            .await
+            .unwrap();
+            let size = fs::metadata(&out).unwrap().len();
+            assert!(size <= 1_000_000, "{} bytes", size);
+            assert!(size > 500_000, "{} bytes", size);
+            let secs = probe_video_meta(Path::new(&out)).await.duration_secs.unwrap();
+            assert!((5.8..=6.3).contains(&secs), "{} s", secs);
             let _ = fs::remove_dir_all(&dir);
         });
     }

@@ -3,28 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mercek — Native Photo &amp; Video Gallery, Player &amp; Crop/Trim Studio</title>
+    <title>Mercek: photo and video viewer for Windows and Linux</title>
     <meta
       name="description"
-      content="Fast, local-first photo &amp; video gallery, media player, and crop/trim studio for Windows 11 and Linux (Beta). Built with Rust and Tauri v2."
+      content="Open one file, walk the whole folder. A photo and video viewer with a loupe, compare, crop, trim to size and near-duplicate finder. Free, for Windows 11 and Linux."
     />
-    <meta property="og:title" content="Mercek — Photo &amp; Video Gallery + Crop/Trim Studio" />
+    <meta property="og:title" content="Mercek: photo and video viewer for Windows and Linux" />
     <meta
       property="og:description"
-      content="Glide through every photo and video in a folder in one sequence. Lossless FFmpeg trim, 3×3 crop, optical loupe, 2-photo compare, and EXIF."
+      content="Open one file, walk the whole folder. A photo and video viewer with a loupe, compare, crop, trim to size and near-duplicate finder. Free, for Windows 11 and Linux."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://sinandmrc7.github.io/mercek/" />
-    <meta property="og:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.png" />
+    <meta property="og:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Mercek — Photo &amp; Video Gallery + Crop/Trim Studio" />
+    <meta name="twitter:title" content="Mercek: photo and video viewer for Windows and Linux" />
     <meta
       name="twitter:description"
-      content="Glide through every photo and video in a folder in one sequence. Lossless FFmpeg trim, 3×3 crop, optical loupe, 2-photo compare, and EXIF."
+      content="Open one file, walk the whole folder. A photo and video viewer with a loupe, compare, crop, trim to size and near-duplicate finder. Free, for Windows 11 and Linux."
     />
-    <meta name="twitter:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.png" />
+    <meta name="twitter:image" content="https://sinandmrc7.github.io/mercek/assets/og-card.jpg" />
     <link rel="canonical" href="https://sinandmrc7.github.io/mercek/" />
     <meta name="theme-color" content="#09090b" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png" />
@@ -35,7 +35,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="styles.css?v=7" />
   </head>
   <body>
     <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -51,7 +51,7 @@
           <a href="#features" data-i18n="navFeatures">Features</a>
           <a href="#install" data-i18n="navInstall">Install</a>
           <a href="#shortcuts" data-i18n="navShortcuts">Shortcuts</a>
-          <a href="#architecture" data-i18n="navArch">Architecture</a>
+          <a href="#architecture" data-i18n="navArch">Privacy</a>
         </nav>
 
         <div class="header-actions">
@@ -93,26 +93,22 @@
           <div class="hero-copy">
             <div class="release-pill">
               <span class="release-dot" aria-hidden="true"></span>
-              <span id="release-version-badge">v0.3.0</span>
+              <span id="release-version-badge">v0.4.0</span>
               <span class="pill-sep">·</span>
               <span>GPL-3.0</span>
               <span class="pill-sep">·</span>
               <span data-i18n="heroBadgePlatforms">Windows 11 &amp; Linux (Beta)</span>
             </div>
 
-            <h1 class="hero-title" data-i18n="heroTitle">
-              Photos and videos in one fluid sequence.
-            </h1>
+            <h1 class="hero-title" data-i18n="heroTitle">Your whole folder, one arrow key away.</h1>
 
-            <p class="hero-sub" data-i18n="heroSub">
-              A quiet, native gallery, media player, and crop/trim studio built with Rust and Tauri v2. Open any file and glide through the entire folder without switching apps or modes.
-            </p>
+            <p class="hero-sub" data-i18n="heroSub">Mercek opens photos and videos in one sequence. Look closer, crop, trim and tidy up without leaving the window.</p>
 
             <div class="hero-ctas">
               <a
                 class="btn btn-primary btn-lg"
                 id="dl-win-hero"
-                href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-windows-x64-setup.exe"
+                href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-windows-x64-setup.exe"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M3 5.5 10.5 4.4v7.1H3V5.5zm8.5-1.2L21 3v8.5h-9.5V4.3zM3 12.5h7.5v7.1L3 18.5v-6zm8.5 0H21V21l-9.5-1.3v-7.2z" />
@@ -124,7 +120,7 @@
               <a
                 class="btn btn-secondary btn-lg"
                 id="dl-appimage-hero"
-                href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-linux-x86_64.AppImage"
+                href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-linux-x86_64.AppImage"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -137,7 +133,7 @@
               <a
                 class="btn btn-secondary btn-lg"
                 id="dl-deb-hero"
-                href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-linux-amd64.deb"
+                href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-linux-amd64.deb"
               >
                 <span data-i18n="ctaLinuxDeb">Linux .deb (Beta)</span>
                 <span class="btn-meta" id="deb-size-meta">5.8 MB</span>
@@ -145,6 +141,101 @@
             </div>
           </div>
 
+          <figure class="film" id="film">
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              poster="assets/film-poster.jpg"
+              width="1920"
+              height="1080"
+              src="assets/mercek-film-en.mp4"
+              data-src-en="assets/mercek-film-en.mp4"
+              data-src-tr="assets/mercek-film-tr.mp4"
+            ></video>
+            <figcaption data-i18n="filmNote">15 seconds, with sound. Everything on screen is the real app.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="featuresEyebrow">What it does</span>
+            <h2 class="section-title" data-i18n="featuresTitle">For the folder you keep meaning to sort out.</h2>
+          </div>
+
+          <div class="shots">
+            <article class="shot-row reveal">
+              <img src="readme/akis.jpg" data-src-en="readme/akis.jpg" data-src-tr="readme/akis.tr.jpg" alt="" width="1600" height="900" loading="lazy" />
+              <div>
+                <h3 data-i18n="s1Title">One folder, one sequence</h3>
+                <p data-i18n="s1Body">Open any file and walk the rest with the arrow keys. Photos and videos sit side by side, new files show up as they arrive, and a long video picks up where you left it.</p>
+              </div>
+            </article>
+            <article class="shot-row reveal">
+              <img src="readme/buyutec.jpg" data-src-en="readme/buyutec.jpg" data-src-tr="readme/buyutec.tr.jpg" alt="" width="1600" height="900" loading="lazy" />
+              <div>
+                <h3 data-i18n="s2Title">Look closer with Z</h3>
+                <p data-i18n="s2Body">Hold Z for a loupe that follows the pointer, from 2× to 6×. It reads the colour under the crosshair; click to copy it.</p>
+              </div>
+            </article>
+            <article class="shot-row reveal">
+              <img src="readme/kesme.jpg" data-src-en="readme/kesme.jpg" data-src-tr="readme/kesme.tr.jpg" alt="" width="1600" height="900" loading="lazy" />
+              <div>
+                <h3 data-i18n="s3Title">Trim a clip to fit</h3>
+                <p data-i18n="s3Body">Drag the ends, choose 10, 16, 25 or 50 MB and save a copy. Handy when a chat or mail refuses a large file. The original is never touched.</p>
+              </div>
+            </article>
+            <article class="shot-row reveal">
+              <img src="readme/benzerler.jpg" data-src-en="readme/benzerler.jpg" data-src-tr="readme/benzerler.tr.jpg" alt="" width="1600" height="900" loading="lazy" />
+              <div>
+                <h3 data-i18n="s4Title">Find the near-duplicates</h3>
+                <p data-i18n="s4Body">Burst shots and resized copies are grouped together. The largest is left out of the selection, you look over the rest, and Ctrl+Z brings back anything you delete.</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card reveal">
+              <h3 data-i18n="f1Title">Compare two photos</h3>
+              <p data-i18n="f1Body">Side by side or under a sliding curtain, with zoom and position kept in step. Press K.</p>
+            </article>
+
+            <article class="bento-card reveal">
+              <h3 data-i18n="f2Title">Colours of a photo</h3>
+              <p data-i18n="f2Body">The info panel shows six main colours next to camera, lens and exposure. Click one to copy it.</p>
+            </article>
+
+            <article class="bento-card reveal">
+              <h3 data-i18n="f3Title">Crop and rotate</h3>
+              <p data-i18n="f3Body">Free or fixed ratios, for photos and videos. Saving makes a copy.</p>
+            </article>
+
+            <article class="bento-card reveal">
+              <h3 data-i18n="f4Title">Frame by frame</h3>
+              <p data-i18n="f4Body">Step through a video, save any frame as PNG, set the volume with the wheel.</p>
+            </article>
+
+            <article class="bento-card reveal">
+              <h3 data-i18n="f5Title">Work on many at once</h3>
+              <p data-i18n="f5Body">Pick files as you browse, then move, copy or delete them together.</p>
+            </article>
+
+            <article class="bento-card reveal">
+              <h3 data-i18n="f6Title">Updates itself</h3>
+              <p data-i18n="f6Body">One button in Settings downloads the new version, checks it and reopens your file.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="try">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="tryEyebrow">Try it here</span>
+            <h2 class="section-title" data-i18n="tryTitle">Move the loupe, drag the crop.</h2>
+          </div>
           <div class="showcase-shell">
             <div class="showcase-mode-bar" role="tablist" aria-label="Interactive preview modes">
               <button
@@ -154,9 +245,7 @@
                 aria-selected="true"
                 data-preview-mode="photo"
                 data-i18n="previewTabPhoto"
-              >
-                Photo &amp; Optical Loupe (Z)
-              </button>
+              >Loupe</button>
               <button
                 type="button"
                 class="mode-tab"
@@ -164,9 +253,7 @@
                 aria-selected="false"
                 data-preview-mode="video"
                 data-i18n="previewTabVideo"
-              >
-                Video &amp; Wheel Audio
-              </button>
+              >Video volume</button>
               <button
                 type="button"
                 class="mode-tab"
@@ -174,9 +261,7 @@
                 aria-selected="false"
                 data-preview-mode="crop"
                 data-i18n="previewTabCrop"
-              >
-                Crop &amp; Trim Studio (C)
-              </button>
+              >Crop</button>
             </div>
 
             <div class="app-window" id="app-preview">
@@ -301,9 +386,7 @@
                         id="pv-wheel-arm"
                         aria-pressed="false"
                         data-i18n="previewWheelArm"
-                      >
-                        Test Wheel
-                      </button>
+                      >Test Wheel</button>
                     </div>
                   </div>
                 </div>
@@ -331,121 +414,11 @@
         </div>
       </section>
 
-      <section class="metrics-strip">
-        <div class="container metrics-grid">
-          <div class="metric-card">
-            <div class="metric-val">~12 MB</div>
-            <div class="metric-label" data-i18n="metricBinary">Single native Windows binary</div>
-            <div class="metric-sub">Tauri v2 · Rust + WebView2 / WebKitGTK</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-val">16 <span data-i18n="metricFormatsUnit">Formats</span></div>
-            <div class="metric-label" data-i18n="metricFormats">Photos + videos in one sequence</div>
-            <div class="metric-sub" data-i18n="metricFormatsSub">10 image &amp; 6 video extensions</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-val" data-i18n="metricTrimVal">Lossless Trim</div>
-            <div class="metric-label" data-i18n="metricTrim">Instant FFmpeg stream-copy</div>
-            <div class="metric-sub" data-i18n="metricTrimSub">3×3 spatial crop &amp; format export</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-val">HKCU &amp; .deb</div>
-            <div class="metric-label" data-i18n="metricOs">Clean Default App setup</div>
-            <div class="metric-sub" data-i18n="metricOsSub">No admin rights on Windows · MIME on Linux</div>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="features">
-        <div class="container">
-          <div class="section-head reveal">
-            <span class="eyebrow" data-i18n="featuresEyebrow">Built for Speed &amp; Craft</span>
-            <h2 class="section-title" data-i18n="featuresTitle">Everything you need between opening a file and saving the cut.</h2>
-          </div>
-
-          <div class="bento-grid">
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                </svg>
-              </div>
-              <h3 data-i18n="f1Title">Mixed Folders, One Sequence</h3>
-              <p data-i18n="f1Body">Browse screenshots, camera photos, and MP4/MKV clips in natural numeric order with live folder watching, recent 5 folders history, Ctrl+F search, Grid (G), and Filmstrip (T).</p>
-            </article>
-
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  <line x1="11" y1="8" x2="11" y2="14" />
-                  <line x1="8" y1="11" x2="14" y2="11" />
-                </svg>
-              </div>
-              <h3 data-i18n="f2Title">Optical Loupe &amp; 2-Photo Compare</h3>
-              <p data-i18n="f2Body">Hold Z for a 2.0×–6.0× crosshair loupe with live #HEX pixel color copy. Compare two photos (K) side-by-side or with a split curtain, synced zoom/pan, rotate/flip, and Ctrl+C copy.</p>
-            </article>
-
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="6" cy="6" r="3" />
-                  <circle cx="6" cy="18" r="3" />
-                  <line x1="20" y1="4" x2="8.12" y2="15.88" />
-                  <line x1="14.47" y1="14.48" x2="20" y2="20" />
-                  <line x1="8.12" y1="8.12" x2="12" y2="12" />
-                </svg>
-              </div>
-              <h3 data-i18n="f3Title">Built-in Crop &amp; Trim Studio</h3>
-              <p data-i18n="f3Body">Press C on any photo or video. Drag the 8-handle 3×3 crop box, set trim points with I/O on a 10-frame strip, optionally mute audio (-an), and export lossless (-c copy) or H.264/VP9/GIF with live progress.</p>
-            </article>
-
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </svg>
-              </div>
-              <h3 data-i18n="f4Title">VLC-Style Playback &amp; Hover Scrub</h3>
-              <p data-i18n="f4Body">Scroll the wheel on videos for 5% volume steps (toggleable in the More menu), hover the timeline for aspect-matched live frame previews, or step frame-by-frame (, / .) and save PNG frames (Shift+S).</p>
-            </article>
-
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-              </div>
-              <h3 data-i18n="f5Title">Multi-Select, EXIF &amp; Live TR/EN</h3>
-              <p data-i18n="f5Body">Pick files (P, Ctrl/Shift, Ctrl+A) for batch move, copy, trash, and Undo Delete (Ctrl+Z). Includes a built-in zero-dependency EXIF drawer (I) and live TR/EN switching in Settings (Ctrl+,).</p>
-            </article>
-
-            <article class="bento-card reveal">
-              <div class="card-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              </div>
-              <h3 data-i18n="f6Title">Single-Instance &amp; Zero Telemetry</h3>
-              <p data-i18n="f6Body">Double-clicking another file routes straight to the open Mercek window via OS-random nonce-authenticated loopback IPC. No analytics, no cloud uploads, GPL-3.0 open source.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
       <section class="section section-alt" id="install">
         <div class="container">
           <div class="section-head reveal">
-            <span class="eyebrow" data-i18n="installEyebrow">Install &amp; Setup</span>
-            <h2 class="section-title" data-i18n="installTitle">Ready in under a minute on Windows 11 and Linux.</h2>
+            <span class="eyebrow" data-i18n="installEyebrow">Install</span>
+            <h2 class="section-title" data-i18n="installTitle">Windows 11 and Linux, free.</h2>
           </div>
 
           <div class="install-box reveal">
@@ -453,41 +426,37 @@
               <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-install-tab="windows">
                 Windows 11 (x64)
               </button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="linux" data-i18n="tabLinux">
-                Linux x86_64 (Beta)
-              </button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="source" data-i18n="tabSource">
-                Build from Source
-              </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="linux" data-i18n="tabLinux">Linux x86_64 (Beta)</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="source" data-i18n="tabSource">Build from Source</button>
             </div>
 
             <div class="install-panel is-active" data-install-panel="windows">
               <div class="install-top">
                 <p>
-                  <span data-i18n="winInstallDesc1">Download the Windows Setup installer and double-click to install cleanly into</span>
+                  <span data-i18n="winInstallDesc1">Download the installer and open it. No admin rights needed. It installs into</span>
                   <code>%LOCALAPPDATA%\Mercek</code>
-                  <span data-i18n="winInstallDesc2">with automatic HKCU Default Apps registration + prompt — or manage everything inside</span>
+                  <span data-i18n="winInstallDesc2">and offers to make Mercek your default viewer. You can change that later in</span>
                   <strong data-i18n="winInstallDescSettings">Settings (Ctrl+,)</strong>
-                  <span data-i18n="winInstallDesc3">anytime.</span>
+                  <span data-i18n="winInstallDesc3"></span>
                 </p>
                 <div class="install-dl-row">
                   <a
                     class="btn btn-primary"
                     id="dl-win-panel"
-                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-windows-x64-setup.exe"
+                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-windows-x64-setup.exe"
                   >
-                    Mercek-v0.3.0-windows-x64-setup.exe
+                    Mercek-v0.4.0-windows-x64-setup.exe
                   </a>
                   <a
                     class="btn btn-secondary"
                     id="dl-win-portable"
-                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-windows-x64-portable.zip"
+                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-windows-x64-portable.zip"
                   >
                     Portable .zip
                   </a>
                   <a
                     class="btn btn-ghost"
-                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/SHA256SUMS.txt"
+                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/SHA256SUMS.txt"
                     id="dl-sums-win"
                   >
                     SHA256SUMS.txt
@@ -506,9 +475,7 @@ winget install Gyan.FFmpeg
 # Or open Settings (Ctrl+,) inside Mercek to copy the command &amp; register Default Apps anytime</code></pre>
               </div>
 
-              <p class="install-note" data-i18n="winSmartScreenNote">
-                SmartScreen notice: Release binaries are not EV code-signed yet. Click More info → Run anyway on first launch, or build locally from source.
-              </p>
+              <p class="install-note" data-i18n="winSmartScreenNote">The files are not code-signed yet, so SmartScreen may warn you on first launch. Choose More info → Run anyway, or build from source.</p>
             </div>
 
             <div class="install-panel" data-install-panel="linux">
@@ -522,16 +489,16 @@ winget install Gyan.FFmpeg
                   <a
                     class="btn btn-primary"
                     id="dl-appimage-panel"
-                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-linux-x86_64.AppImage"
+                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-linux-x86_64.AppImage"
                   >
-                    Mercek-v0.3.0-linux-x86_64.AppImage
+                    Mercek-v0.4.0-linux-x86_64.AppImage
                   </a>
                   <a
                     class="btn btn-secondary"
                     id="dl-deb-panel"
-                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.3.0/Mercek-v0.3.0-linux-amd64.deb"
+                    href="https://github.com/sinandmrc7/mercek/releases/download/v0.4.0/Mercek-v0.4.0-linux-amd64.deb"
                   >
-                    Mercek-v0.3.0-linux-amd64.deb
+                    Mercek-v0.4.0-linux-amd64.deb
                   </a>
                 </div>
               </div>
@@ -542,19 +509,17 @@ winget install Gyan.FFmpeg
                   <button type="button" class="copy-btn" data-copy-target="code-linux" data-i18n="copyBtn">Copy</button>
                 </div>
                 <pre><code id="code-linux"># Portable AppImage
-chmod +x Mercek-v0.3.0-linux-x86_64.AppImage
-./Mercek-v0.3.0-linux-x86_64.AppImage
+chmod +x Mercek-v0.4.0-linux-x86_64.AppImage
+./Mercek-v0.4.0-linux-x86_64.AppImage
 
 # Debian / Ubuntu (.deb)
-sudo apt install ./Mercek-v0.3.0-linux-amd64.deb
+sudo apt install ./Mercek-v0.4.0-linux-amd64.deb
 
 # Optional: FFmpeg (trim/crop/thumbs) + clipboard tools (Ctrl+C)
 sudo apt install ffmpeg wl-clipboard   # Wayland (or xclip on X11)</code></pre>
               </div>
 
-              <p class="install-note" data-i18n="linuxBetaNote">
-                Linux (Beta) builds are compiled and tested cleanly on Ubuntu 22.04 CI with WebKitGTK 4.1; community testing across Wayland/X11 distros is welcome.
-              </p>
+              <p class="install-note" data-i18n="linuxBetaNote">Linux (Beta) builds are compiled and tested cleanly on Ubuntu 22.04 CI with WebKitGTK 4.1; community testing across Wayland/X11 distros is welcome.</p>
             </div>
 
             <div class="install-panel" data-install-panel="source">
@@ -584,8 +549,8 @@ npx tauri build</code></pre>
       <section class="section" id="shortcuts">
         <div class="container">
           <div class="section-head reveal">
-            <span class="eyebrow" data-i18n="scEyebrow">Keyboard &amp; Mouse First</span>
-            <h2 class="section-title" data-i18n="scTitle">Built to keep your hands on the keys and wheel.</h2>
+            <span class="eyebrow" data-i18n="scEyebrow">Keyboard</span>
+            <h2 class="section-title" data-i18n="scTitle">Every shortcut.</h2>
           </div>
 
           <div class="sc-filter-row" role="tablist" aria-label="Shortcut categories">
@@ -623,25 +588,25 @@ npx tauri build</code></pre>
       <section class="section section-alt" id="architecture">
         <div class="container">
           <div class="section-head reveal">
-            <span class="eyebrow" data-i18n="archEyebrow">Architecture &amp; Security</span>
-            <h2 class="section-title" data-i18n="archTitle">Local-first Rust core. Zero cloud dependencies.</h2>
+            <span class="eyebrow" data-i18n="archEyebrow">Privacy and security</span>
+            <h2 class="section-title" data-i18n="archTitle">Your files stay on your computer.</h2>
           </div>
 
           <div class="arch-grid">
             <div class="arch-card reveal">
-              <div class="arch-path">src-tauri/src/protocol.rs</div>
-              <h3 data-i18n="a1Title">Chunked mercek:// Streaming</h3>
-              <p data-i18n="a1Body">Streams local media asynchronously via HTTP 206 byte-ranges (2 MiB max slice) and disk-cached SHA-256 thumbnails so multi-gigabyte videos never stall memory.</p>
+              <div class="arch-path">src-tauri/src/updater.rs</div>
+              <h3 data-i18n="a1Title">One network request</h3>
+              <p data-i18n="a1Body">No telemetry, no account. Once a day Mercek asks GitHub for the latest version number, and you can turn that off. Updates are checked against the published SHA-256.</p>
             </div>
             <div class="arch-card reveal">
               <div class="arch-path">src-tauri/src/media.rs</div>
-              <h3 data-i18n="a2Title">Canonical AllowedRoots Guard</h3>
-              <p data-i18n="a2Body">Media reads (/media, /thumb), rename, trash, move/copy sources, and FFmpeg export sources are canonicalized and scoped to user-opened folders and extension allowlists.</p>
+              <h3 data-i18n="a2Title">Only folders you open</h3>
+              <p data-i18n="a2Body">Every file it reads, moves, deletes or exports must sit inside a folder you opened and have an allowed extension.</p>
             </div>
             <div class="arch-card reveal">
               <div class="arch-path">src-tauri/src/single_instance.rs</div>
-              <h3 data-i18n="a3Title">Nonce-Authenticated IPC</h3>
-              <p data-i18n="a3Body">Loopback TCP handoff guarded by an OS-generated cryptographically random hex nonce (0600 permissions on Unix) brings new Explorer/file-manager launches straight into the existing window.</p>
+              <h3 data-i18n="a3Title">One window</h3>
+              <p data-i18n="a3Body">Opening another file hands it to the window you already have, over a local connection guarded by a random token.</p>
             </div>
           </div>
         </div>
@@ -654,7 +619,7 @@ npx tauri build</code></pre>
           <img src="assets/icon-32.png" alt="" width="20" height="20" />
           <span>Mercek</span>
           <span class="pill-sep">·</span>
-          <span data-i18n="footerLicense">Free &amp; open-source under GPL-3.0</span>
+          <span data-i18n="footerLicense">Free software under GPL-3.0</span>
         </div>
         <div class="footer-links">
           <a href="https://github.com/sinandmrc7/mercek" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -665,6 +630,6 @@ npx tauri build</code></pre>
       </div>
     </footer>
 
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=7"></script>
   </body>
 </html>

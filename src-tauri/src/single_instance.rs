@@ -87,6 +87,11 @@ pub fn try_forward_to_existing(target: Option<&str>) -> bool {
     forward_to_port(port, &nonce, target)
 }
 
+/// Bu sürecin kilidini kaldırır; güncelleme sonrası açılan yeni süreç bağımsız başlar.
+pub fn release_lock() {
+    let _ = fs::remove_file(lock_file_path());
+}
+
 fn handle_ipc_client(stream: TcpStream, expected_nonce: &str, app_handle: &AppHandle) {
     let _ = stream.set_read_timeout(Some(IPC_TIMEOUT));
     let _ = stream.set_write_timeout(Some(IPC_TIMEOUT));

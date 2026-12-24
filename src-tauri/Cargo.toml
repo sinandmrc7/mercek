@@ -1,6 +1,6 @@
 [package]
 name = "mercek"
-version = "0.3.0"
+version = "0.4.0"
 description = "Fast, native Windows 11 & Linux photo & video gallery, media player, and crop/trim studio"
 authors = ["Siren"]
 edition = "2021"
@@ -28,4 +28,4 @@ imagesize = "0.13"
 sha2 = "0.10"
 getrandom = "0.3"
 natord = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "fs", "io-util", "process", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "fs", "io-util", "process", "sync", "time"] }

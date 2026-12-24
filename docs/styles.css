@@ -1148,3 +1148,31 @@ kbd,
   .header-actions .lang-btn { padding: 0 10px; font-size: 12.5px; }
   .brand-name { font-size: 15px; }
 }
+
+/* Tanıtım filmi ve gerçek ekran görüntüleri */
+.film { margin: 44px auto 0; }
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #09090b;
+}
+.film figcaption { margin-top: 12px; text-align: center; font-size: 13px; color: var(--text-muted, #a1a1aa); }
+
+.shots { display: grid; gap: 72px; margin: 8px 0 80px; }
+.shot-row { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 44px; align-items: center; }
+.shot-row:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+.shot-row:nth-child(even) img { order: 2; }
+.shot-row img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); }
+.shot-row h3 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; }
+.shot-row p { margin: 0; max-width: 40ch; line-height: 1.65; color: var(--text-muted, #a1a1aa); }
+
+@media (max-width: 820px) {
+  .shots { gap: 44px; }
+  .shot-row,
+  .shot-row:nth-child(even) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .shot-row:nth-child(even) img { order: 0; }
+}

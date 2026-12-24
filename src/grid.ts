@@ -1,4 +1,4 @@
-import { probeVideoDurations, thumbUrl } from './api';
+import { findSimilarPhotos, probeVideoDurations, thumbUrl } from './api';
 import { t } from './i18n';
 import { ICONS } from './icons';
 import { escapeHtml, formatDuration } from './infoPanel';
@@ -14,6 +14,7 @@ export interface GridCallbacks {
   onBatchMove: () => void;
   onBatchCopy: () => void;
   onCompareSelected: () => void;
+  onSelectPaths: (paths: string[]) => void;
 }
 
 function getSortLabel(sort: SortMode): string {
@@ -52,6 +53,8 @@ export class GridView {
   private visiblePaths: string[] = [];
   private lastAnchorPath: string | null = null;
   private filter: FilterMode = 'all';
+  private similarGroups: string[][] | null = null;
+  private similarToken = 0;
   private searchQuery = '';
   private currentSort: SortMode = 'name';
   private durations = new Map<string, number>();
@@ -105,6 +108,7 @@ export class GridView {
         const next = (btn.dataset.filter as FilterMode) || 'all';
         this.filter = next;
         this.filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (next === 'similar') void this.scanSimilar();
         this.render();
       });
     });
@@ -143,8 +147,36 @@ export class GridView {
     this.searchInput.select();
   }
 
+  public showSimilarProgress(done: number, total: number): void {
+    if (this.filter !== 'similar' || this.similarGroups) return;
+    this.countEl.textContent = t('similar.scanning', { done, total });
+  }
+
+  private async scanSimilar(): Promise<void> {
+    const token = ++this.similarToken;
+    this.similarGroups = null;
+    const photos = this.allItems.filter((i) => i.kind === 'image').map((i) => i.path);
+    let groups: string[][] = [];
+    try {
+      groups = await findSimilarPhotos(photos);
+    } catch {
+      // Boş sonuç gösterilir
+    }
+    if (token !== this.similarToken) return;
+    this.similarGroups = groups;
+    if (this.filter === 'similar') this.render();
+  }
+
   public setData(items: MediaItem[], activePath: string | null, sort: SortMode): void {
+    const before = new Set(this.allItems.map((i) => i.path));
+    const hasNew = items.some((i) => !before.has(i.path));
     this.allItems = items;
+    if (this.filter === 'similar') {
+      // Silinenler mevcut gruplardan düşer; yeni dosya gelirse baştan taranır
+      if (hasNew) void this.scanSimilar();
+    } else {
+      this.similarGroups = null;
+    }
     this.activePath = activePath;
     this.currentSort = sort;
     this.syncSortUi();
@@ -189,7 +221,8 @@ export class GridView {
   public applyLanguage(): void {
     this.filterBtns.forEach((btn) => {
       const f = (btn.dataset.filter as FilterMode) || 'all';
-      btn.textContent = t(f === 'image' ? 'grid.image' : f === 'video' ? 'grid.video' : 'grid.all');
+      btn.textContent = t(f === 'similar' ? 'similar.filter' : `grid.${f}`);
+      if (f === 'similar') btn.title = t('similar.title');
     });
     this.searchInput.placeholder = t('grid.searchPlaceholder');
     this.searchInput.setAttribute('aria-label', t('grid.searchAria'));
@@ -235,8 +268,87 @@ export class GridView {
     });
   }
 
+  private buildSimilarHead(members: MediaItem[]): HTMLElement {
+    const head = document.createElement('div');
+    head.className = 'similar-head';
+    const label = document.createElement('span');
+    label.textContent = t('similar.groupCount', { count: members.length });
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'aspect-pill';
+    pick.textContent = t('similar.pickGroup');
+    pick.addEventListener('click', () => {
+      this.cb.onSelectPaths(members.slice(1).map((m) => m.path));
+    });
+    head.append(label, pick);
+    return head;
+  }
+
+  private renderSimilar(): void {
+    if (!this.similarGroups) {
+      const total = this.allItems.filter((i) => i.kind === 'image').length;
+      this.visiblePaths = [];
+      this.countEl.textContent = t('similar.scanning', { done: 0, total });
+      this.gridEl.replaceChildren();
+      return;
+    }
+    const byPath = new Map(this.allItems.map((item, idx) => [item.path, { item, idx }]));
+    const groups = this.similarGroups
+      .map((g) => g.flatMap((p) => byPath.get(p) ?? []))
+      .map((g) =>
+        this.searchQuery && !g.some(({ item }) => item.name.toLowerCase().includes(this.searchQuery))
+          ? []
+          : g,
+      )
+      .filter((g) => g.length > 1);
+
+    this.visiblePaths = groups.flat().map(({ item }) => item.path);
+    this.countEl.textContent = t(groups.length === 1 ? 'similar.countOne' : 'similar.count', { groups: groups.length });
+    if (groups.length === 0) {
+      this.gridEl.innerHTML = `<div class="similar-intro">${t('similar.none')}</div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    const intro = document.createElement('div');
+    intro.className = 'similar-intro';
+    const hint = document.createElement('span');
+    hint.textContent = t('similar.pickHint');
+    const pickAll = document.createElement('button');
+    pickAll.type = 'button';
+    pickAll.className = 'action-btn';
+    pickAll.textContent = t('similar.pickAll');
+    pickAll.addEventListener('click', () => {
+      this.cb.onSelectPaths(groups.flatMap((g) => g.slice(1).map(({ item }) => item.path)));
+    });
+    intro.append(hint, pickAll);
+    frag.appendChild(intro);
+
+    let visualIdx = 0;
+    for (const group of groups) {
+      frag.appendChild(this.buildSimilarHead(group.map((g) => g.item)));
+      group.forEach(({ item, idx }, i) => {
+        const card = this.buildCard(item, idx, visualIdx++);
+        if (i === 0) {
+          const best = document.createElement('span');
+          best.className = 'grid-badge';
+          best.textContent = t('similar.best');
+          card.appendChild(best);
+        }
+        frag.appendChild(card);
+      });
+    }
+    this.gridEl.replaceChildren(frag);
+  }
+
   public render(): void {
     this.cardByPath.clear();
+    if (this.filter === 'similar') {
+      this.gridEl.classList.toggle('has-selection', this.selectedPaths.size > 0);
+      this.syncSelectionBar();
+      this.renderSimilar();
+      return;
+    }
     const filtered = this.allItems
       .map((item, idx) => ({ item, idx }))
       .filter(({ item }) => {
@@ -257,71 +369,75 @@ export class GridView {
 
     const frag = document.createDocumentFragment();
     filtered.forEach(({ item, idx }, visualIdx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'grid-card';
-      if (visualIdx >= 24) {
-        btn.classList.add('is-deferred');
-      }
-      if (item.path === this.activePath) {
-        btn.classList.add('is-active');
-      }
-      const isSelected = this.selectedPaths.has(item.path);
-      if (isSelected) {
-        btn.classList.add('is-selected');
-      }
-      btn.title = item.name;
-
-      let badgeHtml = '';
-      if (item.kind === 'video') {
-        const dur = this.durations.get(item.path);
-        const label = dur != null ? formatDuration(dur) : t('info.kindVideo');
-        badgeHtml = `<span class="grid-badge" data-badge>${ICONS.playMini}<span>${label}</span></span>`;
-      }
-
-      btn.innerHTML = `
-        <img src="${thumbUrl(item.path)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" />
-        <span class="grid-select-dot" role="checkbox" aria-checked="${isSelected ? 'true' : 'false'}" tabindex="-1" title="${escapeHtml(t('select.pickTitle'))}">${ICONS.check}</span>
-        ${badgeHtml}
-        <div class="grid-caption-overlay">${escapeHtml(item.name)}</div>
-      `;
-
-      const dot = btn.querySelector('.grid-select-dot') as HTMLElement;
-      dot.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const me = e as MouseEvent;
-        if (me.shiftKey && this.lastAnchorPath) {
-          this.cb.onToggleSelect(item.path, this.lastAnchorPath);
-        } else {
-          this.lastAnchorPath = item.path;
-          this.cb.onToggleSelect(item.path, null);
-        }
-      });
-
-      btn.addEventListener('click', (e) => {
-        const me = e as MouseEvent;
-        if (me.shiftKey && this.lastAnchorPath) {
-          me.preventDefault();
-          this.cb.onToggleSelect(item.path, this.lastAnchorPath);
-        } else if (me.ctrlKey || me.metaKey) {
-          me.preventDefault();
-          this.lastAnchorPath = item.path;
-          this.cb.onToggleSelect(item.path, null);
-        } else {
-          this.cb.onSelect(idx);
-        }
-      });
-      btn.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        this.cb.onContextMenu(idx, e.clientX, e.clientY);
-      });
-      this.cardByPath.set(item.path, btn);
-      frag.appendChild(btn);
+      frag.appendChild(this.buildCard(item, idx, visualIdx));
     });
 
     this.gridEl.innerHTML = '';
     this.gridEl.appendChild(frag);
+  }
+
+  private buildCard(item: MediaItem, idx: number, visualIdx: number): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'grid-card';
+    if (visualIdx >= 24) {
+      btn.classList.add('is-deferred');
+    }
+    if (item.path === this.activePath) {
+      btn.classList.add('is-active');
+    }
+    const isSelected = this.selectedPaths.has(item.path);
+    if (isSelected) {
+      btn.classList.add('is-selected');
+    }
+    btn.title = item.name;
+
+    let badgeHtml = '';
+    if (item.kind === 'video') {
+      const dur = this.durations.get(item.path);
+      const label = dur != null ? formatDuration(dur) : t('info.kindVideo');
+      badgeHtml = `<span class="grid-badge" data-badge>${ICONS.playMini}<span>${label}</span></span>`;
+    }
+
+    btn.innerHTML = `
+      <img src="${thumbUrl(item.path)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" />
+      <span class="grid-select-dot" role="checkbox" aria-checked="${isSelected ? 'true' : 'false'}" tabindex="-1" title="${escapeHtml(t('select.pickTitle'))}">${ICONS.check}</span>
+      ${badgeHtml}
+      <div class="grid-caption-overlay">${escapeHtml(item.name)}</div>
+    `;
+
+    const dot = btn.querySelector('.grid-select-dot') as HTMLElement;
+    dot.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const me = e as MouseEvent;
+      if (me.shiftKey && this.lastAnchorPath) {
+        this.cb.onToggleSelect(item.path, this.lastAnchorPath);
+      } else {
+        this.lastAnchorPath = item.path;
+        this.cb.onToggleSelect(item.path, null);
+      }
+    });
+
+    btn.addEventListener('click', (e) => {
+      const me = e as MouseEvent;
+      if (me.shiftKey && this.lastAnchorPath) {
+        me.preventDefault();
+        this.cb.onToggleSelect(item.path, this.lastAnchorPath);
+      } else if (me.ctrlKey || me.metaKey) {
+        me.preventDefault();
+        this.lastAnchorPath = item.path;
+        this.cb.onToggleSelect(item.path, null);
+      } else {
+        this.cb.onSelect(idx);
+      }
+    });
+    btn.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.cb.onContextMenu(idx, e.clientX, e.clientY);
+    });
+    this.cardByPath.set(item.path, btn);
+    return btn;
   }
 
   private async populateVideoDurations(): Promise<void> {

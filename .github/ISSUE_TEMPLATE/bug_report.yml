@@ -8,7 +8,7 @@ body:
     attributes:
       label: Mercek version
       description: Check Settings (Ctrl+,) footer or release filename.
-      placeholder: e.g. v0.3.0
+      placeholder: e.g. v0.4.0
     validations:
       required: true
 

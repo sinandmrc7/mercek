@@ -1,6 +1,6 @@
 export type MediaKind = 'image' | 'video';
 export type SortMode = 'name' | 'date_desc' | 'date_asc' | 'size_desc';
-export type FilterMode = 'all' | 'image' | 'video';
+export type FilterMode = 'all' | 'image' | 'video' | 'similar';
 export type ViewMode = 'viewer' | 'grid';
 
 export interface MediaItem {
@@ -59,6 +59,7 @@ export interface ImageEditRequest {
   flipH: boolean;
   flipV: boolean;
   crop: CropRect | null;
+  keepExisting?: boolean;
 }
 
 export interface VideoEditRequest {
@@ -69,6 +70,28 @@ export interface VideoEditRequest {
   crop: CropRect | null;
   lossless: boolean;
   muteAudio?: boolean;
+  keepExisting?: boolean;
+  targetMb?: number | null;
+}
+
+export interface UpdateInfo {
+  current: string;
+  latest: string;
+  available: boolean;
+  canInstall: boolean;
+  size: number;
+  notes: string;
+  pageUrl: string;
+}
+
+export interface UpdateProgress {
+  percent: number;
+  stage: 'download' | 'verify' | 'install';
+}
+
+export interface SimilarProgress {
+  done: number;
+  total: number;
 }
 
 export interface FolderChangedEvent {

@@ -1,5 +1,5 @@
 import { cancelExport, exportImage, exportVideo, getVideoStrip, pickSaveDestination } from './api';
-import { t } from './i18n';
+import { exportLabel, percent, t } from './i18n';
 import { ICONS } from './icons';
 import { formatDuration } from './infoPanel';
 import type { CropRect, ExportProgress, MediaItem } from './types';
@@ -65,6 +65,13 @@ function splitPathParts(fullPath: string): { dir: string; stem: string; ext: str
   const stem = dotIdx > 0 ? name.slice(0, dotIdx) : name;
   const ext = dotIdx > 0 ? name.slice(dotIdx + 1).toLowerCase() : '';
   return { dir, stem, ext };
+}
+
+/** Yaygın paylaşım sınırları: Discord 10, WhatsApp 16, e-posta 25 MB. */
+const TARGET_SIZES_MB = [10, 16, 25, 50];
+
+function joinPath(dir: string, name: string): string {
+  return `${dir}${dir.includes('\\') ? '\\' : '/'}${name}`;
 }
 
 class CropBoxController {
@@ -350,6 +357,7 @@ export class MediaEditor {
   private videoCropEnabled = false;
   private lossless = true;
   private muteAudio = false;
+  private targetMb: number | null = null;
   private dragTrim: 'start' | 'end' | 'seek' | null = null;
   private stripUrl = '';
   private timeUpdateHandler: (() => void) | null = null;
@@ -403,6 +411,7 @@ export class MediaEditor {
       this.videoCropEnabled = false;
       this.lossless = true;
       this.muteAudio = false;
+      this.targetMb = null;
       this.stripUrl = '';
       this.cropCtrl.hide();
       this.renderVideoDock();
@@ -433,8 +442,8 @@ export class MediaEditor {
 
     row.classList.remove('is-hidden');
     const pct = Math.max(0, Math.min(100, Math.round(p.percent)));
-    labelEl.textContent = `${p.label}… ${formatDuration(p.currentSecs)} / ${formatDuration(p.totalSecs)}`;
-    pctEl.textContent = `%${pct}`;
+    labelEl.textContent = `${exportLabel(p.label)}… ${formatDuration(p.currentSecs)} / ${formatDuration(p.totalSecs)}`;
+    pctEl.textContent = percent(pct);
     fillEl.style.width = `${p.percent.toFixed(1)}%`;
   }
 
@@ -573,6 +582,17 @@ export class MediaEditor {
         </div>
       </div>
 
+      <div class="edit-row">
+        <div class="edit-group" role="group" aria-label="${t('editor.targetSize')}">
+          <span class="trim-meta-readout">${t('editor.targetSize')}</span>
+          ${TARGET_SIZES_MB.map(
+            (mb) =>
+              `<button type="button" class="aspect-pill" data-target-mb="${mb}" title="${t('editor.targetTitle')}" aria-pressed="false">${mb} MB</button>`,
+          ).join('')}
+        </div>
+        <span class="trim-meta-readout is-hidden" id="vt-target-note">${t('editor.targetNote')}</span>
+      </div>
+
       <div class="edit-row is-hidden" id="vt-crop-presets-row">
         <div class="edit-group">
           ${presets
@@ -589,7 +609,7 @@ export class MediaEditor {
         <div class="export-progress-head">
           <span id="ed-progress-label">${t('editor.preparing')}</span>
           <div style="display: flex; align-items: center; gap: 10px;">
-            <span id="ed-progress-pct">%0</span>
+            <span id="ed-progress-pct">${percent(0)}</span>
             <button type="button" class="aspect-pill" id="ed-abort-btn">${t('editor.abort')}</button>
           </div>
         </div>
@@ -701,6 +721,27 @@ export class MediaEditor {
       }
       this.lossless = !this.lossless;
       losslessBtn.classList.toggle('is-active', this.lossless);
+      if (this.lossless) setTarget(null);
+    });
+
+    const targetBtns = this.dockEl.querySelectorAll<HTMLButtonElement>('[data-target-mb]');
+    const setTarget = (mb: number | null) => {
+      this.targetMb = mb;
+      targetBtns.forEach((b) => {
+        const on = Number(b.dataset.targetMb) === mb;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      this.dockEl.querySelector('#vt-target-note')?.classList.toggle('is-hidden', mb === null);
+    };
+    targetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mb = Number(btn.dataset.targetMb);
+        setTarget(this.targetMb === mb ? null : mb);
+        // Boyuta sığdırmak yeniden kodlama ister; kayıpsız kopya ile birlikte olamaz
+        this.lossless = this.targetMb === null && !this.videoCropEnabled;
+        losslessBtn.classList.toggle('is-active', this.lossless);
+      });
     });
 
     this.dockEl.querySelectorAll<HTMLButtonElement>('[data-vaspect]').forEach((btn) => {
@@ -824,7 +865,7 @@ export class MediaEditor {
 
     const { dir, stem, ext } = splitPathParts(item.path);
     const safeExt = ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'tiff'].includes(ext) ? ext : 'png';
-    const defaultOut = `${dir}\\${stem}_kirp.${safeExt}`;
+    const defaultOut = joinPath(dir, `${stem}_kirp.${safeExt}`);
 
     let outputPath = defaultOut;
     if (saveAs) {
@@ -846,6 +887,7 @@ export class MediaEditor {
         flipH: tr.flipH,
         flipV: tr.flipV,
         crop,
+        keepExisting: !saveAs,
       });
       this.close();
       await this.host.onExportDone(saved, true);
@@ -862,8 +904,10 @@ export class MediaEditor {
     if (!item) return;
 
     const { dir, stem, ext } = splitPathParts(item.path);
-    const safeExt = ['mp4', 'mkv', 'webm', 'mov', 'm4v'].includes(ext) ? ext : 'mp4';
-    const defaultOut = `${dir}\\${stem}_kesim.${safeExt}`;
+    const keepExts = this.targetMb ? ['mp4', 'mkv', 'mov', 'm4v'] : ['mp4', 'mkv', 'webm', 'mov', 'm4v'];
+    const safeExt = keepExts.includes(ext) ? ext : 'mp4';
+    const suffix = this.targetMb ? `${this.targetMb}mb` : 'kesim';
+    const defaultOut = joinPath(dir, `${stem}_${suffix}.${safeExt}`);
 
     let outputPath = defaultOut;
     if (saveAs) {
@@ -883,7 +927,7 @@ export class MediaEditor {
       labelEl.textContent =
         crop || !this.lossless ? t('editor.processingVideo') : t('editor.trimmingLossless');
     }
-    if (pctEl) pctEl.textContent = '%0';
+    if (pctEl) pctEl.textContent = percent(0);
     if (fillEl) fillEl.style.width = '0%';
 
     // Keep current video frame visible instead of turning screen pitch black!
@@ -903,6 +947,8 @@ export class MediaEditor {
         crop,
         lossless: this.lossless && !crop,
         muteAudio: this.muteAudio,
+        keepExisting: !saveAs,
+        targetMb: this.targetMb,
       });
       this.close();
       await this.host.onExportDone(saved, true);
