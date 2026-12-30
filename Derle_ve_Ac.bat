@@ -2,6 +2,14 @@
 setlocal
 cd /d "%~dp0"
 
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\fetch-ffmpeg.ps1
+if errorlevel 1 (
+    echo.
+    echo HATA: FFmpeg indirilemedi.
+    pause
+    exit /b 1
+)
+
 echo [1/3] Rust birim testleri calistiriliyor...
 cargo test --manifest-path src-tauri/Cargo.toml
 if errorlevel 1 (
@@ -31,6 +39,7 @@ if exist "%SETUP_EXE%" (
     echo.
     echo Kurulu surum guncelleniyor: %SETUP_EXE%
     copy /Y "%~dp0src-tauri\target\release\mercek.exe" "%SETUP_EXE%" >nul
+    xcopy /Y /I /Q "%~dp0src-tauri\vendor\ffmpeg" "%LOCALAPPDATA%\Mercek\ffmpeg" >nul
     set "LAUNCH_EXE=%SETUP_EXE%"
 )
 
@@ -42,6 +51,7 @@ if exist "%LEGACY_EXE%" (
     echo.
     echo Kurulu surum guncelleniyor: %LEGACY_EXE%
     copy /Y "%~dp0src-tauri\target\release\mercek.exe" "%LEGACY_EXE%" >nul
+    xcopy /Y /I /Q "%~dp0src-tauri\vendor\ffmpeg" "%LOCALAPPDATA%\Programs\Mercek\ffmpeg" >nul
     if not defined LAUNCH_EXE set "LAUNCH_EXE=%LEGACY_EXE%"
 )
 

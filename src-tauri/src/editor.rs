@@ -298,6 +298,15 @@ fn even_crop_filter(crop: CropRect) -> String {
     format!("crop={}:{}:{}:{}", w, h, x, y)
 }
 
+/// FFmpeg hiç yoksa arayüzün kendi dilinde anlatabilmesi için sabit bir kod döner.
+fn spawn_error(e: std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        "ffmpeg-missing".to_string()
+    } else {
+        format!("FFmpeg çalıştırılamadı: {}", e)
+    }
+}
+
 async fn run_ffmpeg_cmd(args: &[String]) -> Result<(), String> {
     let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
     cmd.args(args)
@@ -313,7 +322,7 @@ async fn run_ffmpeg_cmd(args: &[String]) -> Result<(), String> {
     let out = cmd
         .output()
         .await
-        .map_err(|e| format!("FFmpeg çalıştırılamadı: {}", e))?;
+        .map_err(spawn_error)?;
 
     if out.status.success() {
         Ok(())
@@ -365,7 +374,7 @@ async fn run_ffmpeg_with_progress(
 
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("FFmpeg çalıştırılamadı: {}", e))?;
+        .map_err(spawn_error)?;
 
     cancel_state.set_pid(child.id());
 
@@ -1155,25 +1164,17 @@ mod tests {
             .await
             .unwrap();
 
-            let mut probe = tokio::process::Command::new(crate::tools::ffprobe());
-            probe.args([
-                "-v",
-                "error",
-                "-select_streams",
-                "a",
-                "-show_entries",
-                "stream=codec_type",
-                "-of",
-                "csv=p=0",
-                &res,
-            ]);
-            #[cfg(windows)]
-            probe.creation_flags(CREATE_NO_WINDOW);
-            let out = probe.output().await.unwrap();
-            assert!(
-                String::from_utf8_lossy(&out.stdout).trim().is_empty(),
-                "Expected no audio stream after mute_audio export"
-            );
+            let probe = |file: String| async move {
+                let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
+                cmd.args(["-hide_banner", "-i", &file]);
+                #[cfg(windows)]
+                cmd.creation_flags(CREATE_NO_WINDOW);
+                String::from_utf8_lossy(&cmd.output().await.unwrap().stderr).into_owned()
+            };
+            assert!(probe(src.to_string_lossy().into_owned()).await.contains(": Audio: "));
+            let muted = probe(res).await;
+            assert!(muted.contains(": Video: "), "{}", muted);
+            assert!(!muted.contains(": Audio: "), "Expected no audio stream after mute_audio export");
 
             let _ = fs::remove_dir_all(&dir);
         });

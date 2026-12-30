@@ -5,6 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   cancelExport,
   checkFfmpegAvailable,
+  openReleasePage,
   filterExistingDirs,
   getDefaultAppStatus,
   getInitialTarget,
@@ -343,8 +344,8 @@ root.innerHTML = `
             ${t('settings.ffmpegHint')}
           </p>
           <div class="settings-cmd-row is-hidden" id="settings-ffmpeg-install-row">
-            <code class="settings-cmd-code" id="settings-ffmpeg-cmd">winget install Gyan.FFmpeg</code>
-            <button type="button" class="aspect-pill" id="settings-ffmpeg-copy-btn" data-i18n="settings.copyCmd">${t('settings.copyCmd')}</button>
+            <code class="settings-cmd-code" id="settings-ffmpeg-cmd"></code>
+            <button type="button" class="aspect-pill" id="settings-ffmpeg-btn"></button>
           </div>
         </div>
 
@@ -485,6 +486,7 @@ const settingsLangBtns = document.querySelectorAll<HTMLButtonElement>('[data-lan
 const settingsFfmpegBadgeEl = document.querySelector('#settings-ffmpeg-badge') as HTMLElement;
 const settingsFfmpegInstallRowEl = document.querySelector('#settings-ffmpeg-install-row') as HTMLElement;
 const settingsFfmpegCmdEl = document.querySelector('#settings-ffmpeg-cmd') as HTMLElement;
+const settingsFfmpegBtnEl = document.querySelector('#settings-ffmpeg-btn') as HTMLButtonElement;
 
 interface ToastAction {
   label: string;
@@ -638,6 +640,11 @@ function syncDefaultAppUi(): void {
   settingsWheelVolumeSwitch.classList.toggle('is-checked', wheelEnabled);
 }
 
+/** Windows paketi FFmpeg'i kendi getirir; Linux'ta paket yöneticisinden kurulur. */
+function isWindowsApp(): boolean {
+  return defaultAppStatus.supported || navigator.userAgent.includes('Windows');
+}
+
 function syncFfmpegUi(): void {
   settingsFfmpegBadgeEl.classList.remove('is-ok', 'is-warn');
   if (ffmpegAvailable === true) {
@@ -647,10 +654,11 @@ function syncFfmpegUi(): void {
   } else if (ffmpegAvailable === false) {
     settingsFfmpegBadgeEl.textContent = t('settings.ffmpegMissing');
     settingsFfmpegBadgeEl.classList.add('is-warn');
-    const isWindows = defaultAppStatus.supported || navigator.userAgent.includes('Windows');
-    settingsFfmpegCmdEl.textContent = isWindows
-      ? 'winget install Gyan.FFmpeg'
+    settingsFfmpegCmdEl.textContent = isWindowsApp()
+      ? t('settings.ffmpegReinstall')
       : 'sudo apt install ffmpeg';
+    settingsFfmpegCmdEl.classList.toggle('is-note', isWindowsApp());
+    settingsFfmpegBtnEl.textContent = t(isWindowsApp() ? 'update.pageBtn' : 'settings.copyCmd');
     settingsFfmpegInstallRowEl.classList.remove('is-hidden');
   } else {
     settingsFfmpegBadgeEl.textContent = t('settings.checking');
@@ -794,6 +802,7 @@ const editor = new MediaEditor({
   fitImage: () => viewer.fitToWindow(),
   releaseVideo: () => viewer.releaseMedia(),
   onToast: showToast,
+  onOpenSettings: () => toggleSettings(true),
   onExportDone: async (savedPath) => {
     markWatchSuppressed(savedPath);
     await loadTarget(savedPath, true);
@@ -1880,7 +1889,11 @@ function bindEvents(): void {
       setLangPref(pref);
     });
   });
-  document.querySelector('#settings-ffmpeg-copy-btn')?.addEventListener('click', async () => {
+  settingsFfmpegBtnEl.addEventListener('click', async () => {
+    if (isWindowsApp()) {
+      void openReleasePage();
+      return;
+    }
     const cmd = settingsFfmpegCmdEl.textContent?.trim();
     if (!cmd) return;
     try {

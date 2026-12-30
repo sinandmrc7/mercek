@@ -10,7 +10,7 @@ Thank you for helping improve Mercek! Contributions, bug reports, and focused pu
   ```bash
   sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils ffmpeg
   ```
-- **Optional (Windows):** `winget install Gyan.FFmpeg` for running FFmpeg-backed video tests locally.
+- **Windows, once after cloning:** `powershell -ExecutionPolicy Bypass -File scripts/fetch-ffmpeg.ps1`. It downloads the FFmpeg build that ships with Mercek; the Windows build stops without it. The video tests use the `ffmpeg` on your `PATH`, so add `src-tauri/vendor/ffmpeg` there if you have none.
 
 ## Local Setup & Verification
 

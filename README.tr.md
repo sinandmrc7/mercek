@@ -52,7 +52,7 @@ chmod +x Mercek-*-linux-x86_64.AppImage && ./Mercek-*-linux-x86_64.AppImage
 sudo apt install ./Mercek-*-linux-amd64.deb
 ```
 
-**FFmpeg isteğe bağlı.** Görüntülemek için gerekmez. Video kesmek ve kırpmak için gerekir, video önizlemeleri de onunla daha hızlı gelir: `winget install Gyan.FFmpeg` ya da `sudo apt install ffmpeg`. Linux'ta panoya kopyalamak için `wl-clipboard` (Wayland) veya `xclip` (X11) da gerekir.
+Video kesme ve kırpma işini **FFmpeg** yapar. Windows paketlerinin içinde gelir ([gyan.dev](https://www.gyan.dev/ffmpeg/builds/) GPL v3 derlemesi; lisansı ve kaynak bağlantısı `ffmpeg` klasöründe), ayrıca kurman gerekmez. Linux'ta `sudo apt install ffmpeg` ile kurulur, yalnız izlemek için gerekmez. Linux'ta panoya kopyalamak için `wl-clipboard` (Wayland) veya `xclip` (X11) da gerekir.
 
 ## Güncelleme
 

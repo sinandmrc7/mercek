@@ -3,6 +3,9 @@ node_modules/
 dist/
 .vite/
 src-tauri/target/
+
+# Bundled FFmpeg (scripts/fetch-ffmpeg.ps1)
+src-tauri/vendor/
 *.pdb
 
 # Local workspace & editor files

@@ -2253,6 +2253,16 @@ input[type='range'].vizor-range:focus-visible {
   white-space: nowrap;
 }
 
+.settings-cmd-code.is-note {
+  font-family: inherit;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.settings-cmd-code.is-note + .aspect-pill {
+  flex-shrink: 0;
+}
+
 .settings-footer {
   display: flex;
   align-items: center;

@@ -334,7 +334,8 @@ export interface EditorHost {
   setTransformState: (rotation: number, flipH: boolean, flipV: boolean) => void;
   fitImage: () => void;
   releaseVideo: () => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, action?: { label: string; onClick: () => void }, ms?: number) => void;
+  onOpenSettings: () => void;
   onExportDone: (savedPath: string, reloadSameFolder: boolean) => Promise<void>;
   onClosed: () => void;
 }
@@ -955,7 +956,16 @@ export class MediaEditor {
       this.host.onToast(t('editor.saved', { name: `${splitPathParts(saved).stem}.${splitPathParts(saved).ext}` }));
     } catch (err) {
       this.setBusy(false);
-      this.host.onToast(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'ffmpeg-missing') {
+        this.host.onToast(
+          t('editor.ffmpegMissing'),
+          { label: t('editor.ffmpegMissingAction'), onClick: () => this.host.onOpenSettings() },
+          9000,
+        );
+      } else {
+        this.host.onToast(msg);
+      }
     }
   }
 }

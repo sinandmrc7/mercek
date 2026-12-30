@@ -189,80 +189,60 @@ async fn run_ffmpeg_thumb(video_path: &Path, out_path: &Path, seek: &str) -> boo
     matches!(cmd.status().await, Ok(status) if status.success())
 }
 
+/// Süre, boyut, kodek ve kare hızını `ffmpeg -i` çıktısından okur; böylece ayrı bir `ffprobe` gerekmez.
 pub async fn probe_video_meta(path: &Path) -> VideoMeta {
-    let mut cmd = tokio::process::Command::new(crate::tools::ffprobe());
-    cmd.args([
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-show_entries",
-        "format=duration:stream=width,height,codec_name,r_frame_rate",
-        "-of",
-        "json",
-    ])
-    .arg(path)
-    .stdin(std::process::Stdio::null());
+    let mut cmd = tokio::process::Command::new(crate::tools::ffmpeg());
+    cmd.args(["-hide_banner", "-i"])
+        .arg(path)
+        .stdin(std::process::Stdio::null());
 
     #[cfg(windows)]
     {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let Ok(output) = cmd.output().await else {
-        return VideoMeta::default();
-    };
-    if !output.status.success() {
-        return VideoMeta::default();
+    // Çıkış dosyası verilmediği için ffmpeg burada hep hata koduyla biter; bilgi stderr'dedir.
+    match cmd.output().await {
+        Ok(output) => parse_media_info(&String::from_utf8_lossy(&output.stderr)),
+        Err(_) => VideoMeta::default(),
     }
+}
 
-    let Ok(json) = serde_json::from_slice::<serde_json::Value>(&output.stdout) else {
-        return VideoMeta::default();
-    };
+fn parse_media_info(info: &str) -> VideoMeta {
+    let mut lines = info.lines().map(str::trim_start);
+    let duration_secs = lines
+        .clone()
+        .find_map(|l| l.strip_prefix("Duration: "))
+        .and_then(|l| l.split(',').next())
+        .and_then(parse_clock);
 
-    let duration_secs = json
-        .get("format")
-        .and_then(|f| f.get("duration"))
-        .and_then(|d| d.as_str())
-        .and_then(|s| s.parse::<f64>().ok())
-        .filter(|v| v.is_finite() && *v >= 0.0);
-
-    let stream = json
-        .get("streams")
-        .and_then(|s| s.as_array())
-        .and_then(|arr| arr.first());
-
-    let width = stream
-        .and_then(|s| s.get("width"))
-        .and_then(|v| v.as_u64())
-        .map(|v| v as u32);
-    let height = stream
-        .and_then(|s| s.get("height"))
-        .and_then(|v| v.as_u64())
-        .map(|v| v as u32);
-    let codec = stream
-        .and_then(|s| s.get("codec_name"))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_ascii_uppercase());
-
-    let fps = stream
-        .and_then(|s| s.get("r_frame_rate"))
-        .and_then(|v| v.as_str())
-        .and_then(|raw| {
-            let (num, den) = raw.split_once('/')?;
-            let n: f64 = num.parse().ok()?;
-            let d: f64 = den.parse().ok()?;
-            if d > 0.0 && n > 0.0 {
-                let val = n / d;
-                if (val - val.round()).abs() < 0.05 {
-                    Some(format!("{} fps", val.round() as u32))
-                } else {
-                    Some(format!("{:.2} fps", val))
-                }
+    let video = lines
+        .find(|l| l.starts_with("Stream #") && l.contains(": Video: "))
+        .and_then(|l| l.split_once(": Video: "))
+        .map(|(_, v)| v)
+        .unwrap_or_default();
+    let codec = video
+        .split([' ', ','])
+        .next()
+        .filter(|c| !c.is_empty())
+        .map(|c| c.to_ascii_uppercase());
+    let size = video.split(", ").find_map(|part| {
+        let (w, h) = part.split(' ').next()?.split_once('x')?;
+        Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
+    });
+    let fps = video
+        .split(", ")
+        .find_map(|part| part.trim().strip_suffix(" fps"))
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|v| *v > 0.0)
+        .map(|val| {
+            if (val - val.round()).abs() < 0.05 {
+                format!("{} fps", val.round() as u32)
             } else {
-                None
+                format!("{:.2} fps", val)
             }
         });
+    let (width, height) = (size.map(|s| s.0), size.map(|s| s.1));
 
     VideoMeta {
         duration_secs,
@@ -270,5 +250,40 @@ pub async fn probe_video_meta(path: &Path) -> VideoMeta {
         height,
         codec,
         fps,
+    }
+}
+
+/// `00:25:44.30` biçimini saniyeye çevirir; `N/A` için `None` döner.
+fn parse_clock(raw: &str) -> Option<f64> {
+    let mut secs = 0.0;
+    for part in raw.trim().split(':') {
+        secs = secs * 60.0 + part.parse::<f64>().ok()?;
+    }
+    Some(secs)
+}
+
+#[cfg(test)]
+mod media_info_tests {
+    use super::*;
+
+    #[test]
+    fn reads_media_info_from_ffmpeg_output() {
+        let meta = parse_media_info(
+            "Input #0, mov,mp4, from 'a, 10x10, 5 fps.mp4':\n  Metadata:\n    title : Duration: 9\n  \
+             Duration: 01:25:44.30, start: 0.000000, bitrate: 58 kb/s\n  \
+             Stream #0:0[0x1](und): Audio: aac (LC), 48000 Hz, stereo\n  \
+             Stream #0:1[0x2](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), \
+             1920x1080 [SAR 1:1 DAR 16:9], 43 kb/s, 23.98 fps, 23.98 tbr, 90k tbn (default)\n\
+             At least one output file must be specified",
+        );
+        assert_eq!(meta.duration_secs, Some(5144.3));
+        assert_eq!((meta.width, meta.height), (Some(1920), Some(1080)));
+        assert_eq!(meta.codec.as_deref(), Some("H264"));
+        assert_eq!(meta.fps.as_deref(), Some("24 fps"));
+
+        let live = parse_media_info("  Duration: N/A, start: 0\n  Stream #0:0: Video: vp9, yuv420p, 640x360, 12.5 fps");
+        assert_eq!((live.duration_secs, live.width), (None, Some(640)));
+        assert_eq!(live.fps.as_deref(), Some("12.50 fps"));
+        assert!(parse_media_info("Invalid data").codec.is_none());
     }
 }

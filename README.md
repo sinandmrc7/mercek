@@ -52,7 +52,7 @@ chmod +x Mercek-*-linux-x86_64.AppImage && ./Mercek-*-linux-x86_64.AppImage
 sudo apt install ./Mercek-*-linux-amd64.deb
 ```
 
-**FFmpeg is optional.** Viewing works without it. Trimming and cropping video need it, and video thumbnails appear faster with it: `winget install Gyan.FFmpeg` or `sudo apt install ffmpeg`. On Linux, copying to the clipboard also needs `wl-clipboard` (Wayland) or `xclip` (X11).
+**FFmpeg** does the video trimming and cropping. The Windows packages include it (the [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) GPL v3 build; its license and source link are in the `ffmpeg` folder), so there is nothing else to install. On Linux: `sudo apt install ffmpeg`; viewing works without it. On Linux, copying to the clipboard also needs `wl-clipboard` (Wayland) or `xclip` (X11).
 
 ## Updates
 

@@ -1,32 +1,34 @@
-//! FFmpeg ve ffprobe'u bulur. Önce PATH'e, sonra Windows'ta yaygın kurulum yerlerine bakılır;
-//! uygulama FFmpeg'den önce açılmışsa ya da PATH eksikse de araç bulunur.
+//! FFmpeg'i bulur. Windows paketleri kendi FFmpeg'iyle gelir (`mercek.exe` yanındaki `ffmpeg`
+//! klasörü) ve önce o kullanılır. Yoksa PATH'e, sonra yaygın kurulum yerlerine bakılır.
 #[cfg(windows)]
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-pub fn ffmpeg() -> PathBuf {
-    static FOUND: OnceLock<PathBuf> = OnceLock::new();
-    cached(&FOUND, "ffmpeg")
-}
-
-pub fn ffprobe() -> PathBuf {
-    static FOUND: OnceLock<PathBuf> = OnceLock::new();
-    cached(&FOUND, "ffprobe")
-}
+/// Windows paketinde FFmpeg'in durduğu klasörün adı.
+pub const BUNDLED_DIR: &str = "ffmpeg";
 
 /// Yalnız bulunan yol saklanır; araç sonradan kurulursa yeniden başlatmadan görülür.
-fn cached(slot: &OnceLock<PathBuf>, name: &str) -> PathBuf {
-    if let Some(path) = slot.get() {
+pub fn ffmpeg() -> PathBuf {
+    static FOUND: OnceLock<PathBuf> = OnceLock::new();
+    if let Some(path) = FOUND.get() {
         return path.clone();
     }
-    let dirs = std::env::var_os("PATH")
+    let path_dirs = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
         .unwrap_or_default();
-    match find_in(dirs.into_iter().chain(common_dirs()), name) {
-        Some(path) => slot.get_or_init(|| path).clone(),
-        None => PathBuf::from(name),
+    let dirs = bundled_dir().into_iter().chain(path_dirs).chain(common_dirs());
+    match find_in(dirs, "ffmpeg") {
+        Some(path) => FOUND.get_or_init(|| path).clone(),
+        None => PathBuf::from("ffmpeg"),
     }
+}
+
+fn bundled_dir() -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    Some(std::env::current_exe().ok()?.parent()?.join(BUNDLED_DIR))
 }
 
 fn find_in(dirs: impl Iterator<Item = PathBuf>, name: &str) -> Option<PathBuf> {

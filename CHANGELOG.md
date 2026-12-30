@@ -3,6 +3,18 @@
 All notable changes to Mercek are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - Unreleased
+
+### Changed
+- Windows packages now include FFmpeg, so trimming and cropping video work without installing anything. The download is larger because of it.
+- In-app updates also bring FFmpeg along from this version on.
+
+### Fixed
+- Saving a trimmed video on a computer without FFmpeg only said "program not found". Mercek now says what is missing and how to fix it.
+
+### Notes
+- Updating from 0.4.1 or earlier inside the app replaces only `mercek.exe`. If you have no FFmpeg on your computer, install 0.4.2 once with the setup file.
+
 ## [0.4.1] - 2026-12-24
 
 ### Fixed

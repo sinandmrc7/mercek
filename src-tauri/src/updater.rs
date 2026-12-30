@@ -296,7 +296,6 @@ async fn unpack(package: &Path, staging: &Path) -> Result<PathBuf, String> {
             .arg(package)
             .arg("-C")
             .arg(staging)
-            .arg("mercek.exe")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -349,6 +348,41 @@ fn swap_in_place(new_file: &Path, target: &Path) -> Result<(), String> {
         return Err("readonly".to_string());
     }
     Ok(())
+}
+
+/// Paketle gelen FFmpeg dosyalarını `mercek.exe` yanındaki klasöre koyar.
+#[cfg(windows)]
+fn install_bundled_ffmpeg(staging: &Path, target: &Path) -> Result<(), String> {
+    let source = staging.join(crate::tools::BUNDLED_DIR);
+    let Ok(entries) = fs::read_dir(&source) else {
+        return Ok(());
+    };
+    let dest = target.with_file_name(crate::tools::BUNDLED_DIR);
+    fs::create_dir_all(&dest).map_err(|_| "readonly".to_string())?;
+    for entry in entries.flatten() {
+        let file = dest.join(entry.file_name());
+        if file.exists() {
+            swap_in_place(&entry.path(), &file)?;
+        } else {
+            fs::rename(entry.path(), &file).map_err(|_| "readonly".to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Bu kurulumda önceki güncellemeden kalabilecek yedekler.
+fn leftover_backups(target: &Path) -> Vec<PathBuf> {
+    let mut found = vec![backup_path(target)];
+    if let Ok(entries) = fs::read_dir(target.with_file_name(crate::tools::BUNDLED_DIR)) {
+        found.extend(
+            entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "old")),
+        );
+    }
+    found.retain(|p| p.is_file());
+    found
 }
 
 /// Kurulum sihirbazıyla kurulduysa Windows'un "Yüklü uygulamalar" listesindeki sürümü tazeler.
@@ -422,6 +456,9 @@ pub async fn install(app: &AppHandle, current: &str) -> Result<PathBuf, String> 
 
     let new_file = unpack(&package, &staging.0).await?;
     emit(app, 100.0, "install");
+    // Önce FFmpeg: burada bir sorun çıkarsa çalışan sürüm yerinde kalır.
+    #[cfg(windows)]
+    install_bundled_ffmpeg(&staging.0, &target)?;
     swap_in_place(&new_file, &target)?;
     #[cfg(windows)]
     sync_uninstall_version(&target, &release.version);
@@ -444,13 +481,14 @@ pub fn cleanup_after_update() {
     let Some(target) = install_target() else {
         return;
     };
-    let backup = backup_path(&target);
-    if !backup.exists() {
+    let mut backups = leftover_backups(&target);
+    if backups.is_empty() {
         return;
     }
     std::thread::spawn(move || {
         for _ in 0..20 {
-            if fs::remove_file(&backup).is_ok() {
+            backups.retain(|p| fs::remove_file(p).is_err());
+            if backups.is_empty() {
                 return;
             }
             std::thread::sleep(Duration::from_millis(500));
@@ -518,5 +556,41 @@ mod tests {
         assert!(swap_in_place(&dir.join("missing.exe"), &target).is_err());
         assert_eq!(fs::read(&target).unwrap(), b"new");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn update_package_brings_ffmpeg_along() {
+        let root = std::env::temp_dir().join("mercek_test_updater_ffmpeg");
+        let _ = fs::remove_dir_all(&root);
+        let (pack, staging, app) = (root.join("pack"), root.join("staging"), root.join("app"));
+        for dir in [pack.join("ffmpeg"), staging.clone(), app.clone()] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        fs::write(pack.join("mercek.exe"), b"MZ new").unwrap();
+        fs::write(pack.join("ffmpeg/ffmpeg.exe"), b"MZ ffmpeg").unwrap();
+        let package = root.join("package.zip");
+        let zipped = std::process::Command::new(system_tool("tar"))
+            .args(["-a", "-cf"])
+            .arg(&package)
+            .arg("-C")
+            .arg(&pack)
+            .args(["mercek.exe", "ffmpeg"])
+            .status()
+            .unwrap();
+        assert!(zipped.success());
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let target = app.join("mercek.exe");
+        fs::write(&target, b"old").unwrap();
+
+        // İlk turda klasör yok, ikincide eskisinin yerine geçer ve yedeği temizlenebilir kalır.
+        for backups in [0, 1] {
+            let exe = rt.block_on(unpack(&package, &staging)).unwrap();
+            assert_eq!(fs::read(&exe).unwrap(), b"MZ new");
+            install_bundled_ffmpeg(&staging, &target).unwrap();
+            assert_eq!(fs::read(app.join("ffmpeg/ffmpeg.exe")).unwrap(), b"MZ ffmpeg");
+            assert_eq!(leftover_backups(&target).len(), backups);
+        }
+        let _ = fs::remove_dir_all(&root);
     }
 }

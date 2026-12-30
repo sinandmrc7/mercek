@@ -45,9 +45,11 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
-      - name: Install Windows FFmpeg (for video export tests)
+      - name: Fetch bundled Windows FFmpeg
         shell: pwsh
-        run: choco install ffmpeg -y --no-progress
+        run: |
+          ./scripts/fetch-ffmpeg.ps1
+          "$PWD\src-tauri\vendor\ffmpeg" >> $env:GITHUB_PATH
 
       - name: Install frontend dependencies
         run: npm ci
@@ -71,7 +73,23 @@ jobs:
           Copy-Item $nsisSetup.FullName -Destination "dist-release/Mercek-$tag-windows-x64-setup.exe" -Force
           Copy-Item src-tauri/target/release/mercek.exe staging/ -Force
           Copy-Item LICENSE staging/ -Force
+          Copy-Item src-tauri/vendor/ffmpeg staging/ffmpeg -Recurse -Force
           Compress-Archive -Path staging/* -DestinationPath "dist-release/Mercek-$tag-windows-x64-portable.zip" -CompressionLevel Optimal -Force
+
+      - name: Check that both packages carry a working FFmpeg
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist-release -Filter "*-setup.exe").FullName
+          $installed = Join-Path $env:RUNNER_TEMP 'mercek-installed'
+          $portable = Join-Path $env:RUNNER_TEMP 'mercek-portable'
+          Start-Process $setup -ArgumentList '/S', "/D=$installed" -Wait
+          Expand-Archive (Get-ChildItem dist-release -Filter "*-portable.zip").FullName $portable
+          foreach ($dir in $installed, $portable) {
+            if (-not (Test-Path "$dir/mercek.exe")) { throw "mercek.exe is missing in $dir" }
+            & "$dir/ffmpeg/ffmpeg.exe" -v error -f lavfi -i testsrc=duration=1 -c:v libx264 -f null -
+            if ($LASTEXITCODE -ne 0) { throw "FFmpeg does not work in $dir" }
+          }
+          Get-ChildItem dist-release | Select-Object Name, Length
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -201,7 +219,7 @@ jobs:
           - **Linux (Debian/Ubuntu Beta — .deb):** \`Mercek-${TAG}-linux-amd64.deb\` — install with \`sudo apt install ./Mercek-${TAG}-linux-amd64.deb\` (includes \`.desktop\` & MIME associations).
 
           ### Notes
-          - **Optional FFmpeg:** Install FFmpeg (\`winget install Gyan.FFmpeg\` on Windows, \`sudo apt install ffmpeg\` on Debian/Ubuntu) to unlock video thumbnails, detailed \`ffprobe\` metadata, and in-app video trimming, cropping, and format export.
+          - **FFmpeg:** Included in both Windows packages (GPL v3 build by gyan.dev; its license and source link are in the \`ffmpeg\` folder). On Debian/Ubuntu run \`sudo apt install ffmpeg\` for video trimming, cropping and format export.
           - **Linux Clipboard (\`Ctrl+C\`):** Install \`wl-clipboard\` (Wayland) or \`xclip\` (X11) for copying images/frames to the clipboard.
           - **Windows SmartScreen:** Executables are not EV code-signed yet; click **More info -> Run anyway** if prompted.
 

@@ -37,10 +37,12 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
 
-      - name: Install Windows FFmpeg (for video export tests)
+      - name: Fetch bundled Windows FFmpeg
         if: runner.os == 'Windows'
         shell: pwsh
-        run: choco install ffmpeg -y --no-progress
+        run: |
+          ./scripts/fetch-ffmpeg.ps1
+          "$PWD\src-tauri\vendor\ffmpeg" >> $env:GITHUB_PATH
 
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
